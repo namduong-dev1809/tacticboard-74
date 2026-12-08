@@ -52,7 +52,7 @@ export function stageShotScene(shotName, world, renderer) {
     world.score = [2, 1];
     world.matchSeconds = 74 * 60 + 18;
     world.controlledPlayerId = 6; // #9 VAN DER KERK
-    world.telemetry.setCommentary(74, '#9 VAN DER KERK bends a rising curler off a CHAIN ×2!');
+    world.telemetry.setCommentary(74, 'TIMED GREEN! #9 VAN DER KERK · 108 KM/H curler off CHAIN ×2 (xG 0.38)!');
 
     placeTeam(world, 0, [
       { x: -31.2, z: 0.4, facing: Math.PI / 2, stamina: 0.96 },
@@ -104,7 +104,7 @@ export function stageShotScene(shotName, world, renderer) {
     world.ball.isShot = true;
     world.ball.trail = trail;
 
-    return { shotCharge: 0.88 };
+    return { shotCharge: 0.82 }; // Right inside the Timed Finish green sweet-spot (74%-88%)!
   }
 
   if (shotName === 'goal') {

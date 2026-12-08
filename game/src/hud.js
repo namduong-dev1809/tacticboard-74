@@ -277,7 +277,10 @@ export class EditorialHUD {
     this.el.goalBanner.classList.toggle('visible', Boolean(showGoal));
     if (showGoal) {
       const g = w.lastGoal;
-      this.el.goalKicker.textContent = `${g.clubName} · RISING CURVED FINISH`;
+      const kmh = g.kmh ?? 108;
+      const apex = g.apexM ?? 3.9;
+      const xg = (g.xg ?? 0.38).toFixed(2);
+      this.el.goalKicker.textContent = `${g.clubName} · TIMED GREEN CURVED FINISH · ${kmh} KM/H · ${apex}M APEX · xG ${xg}`;
       this.el.goalTitle.textContent = `GOAL! #${g.num} ${g.name} · ${g.minute}'`;
       const chainText = g.chain >= 2 ? ` · ASSISTED ON CHAIN ×${g.chain}` : '';
       this.el.goalSub.textContent = `${home.code} ${w.score[0]} - ${w.score[1]} ${away.code}${chainText}`;

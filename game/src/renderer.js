@@ -100,19 +100,35 @@ export class BroadcastRenderer3D {
     this.ballShadow.position.y = 0.032;
     this.scene.add(this.ballShadow);
 
-    // Altitude shadow halo ring on the turf when ball is airborne
-    this.ballAltitudeRing = new THREE.Mesh(
-      new THREE.RingGeometry(PITCH.ballRadius * 1.15, PITCH.ballRadius * 1.45, 20),
+    // Altitude shadow halo + golden outer target reticle on the turf when ball is airborne (Rematch/RL clarity!)
+    this.ballAltitudeRing = new THREE.Group();
+    const innerRing = new THREE.Mesh(
+      new THREE.RingGeometry(PITCH.ballRadius * 1.15, PITCH.ballRadius * 1.48, 22),
       new THREE.MeshBasicMaterial({
         color: '#FCFBF5',
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.88,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     );
-    this.ballAltitudeRing.rotation.x = -Math.PI / 2;
-    this.ballAltitudeRing.position.y = 0.036;
+    innerRing.rotation.x = -Math.PI / 2;
+    this.ballAltitudeRing.add(innerRing);
+
+    const outerReticle = new THREE.Mesh(
+      new THREE.RingGeometry(PITCH.ballRadius * 1.82, PITCH.ballRadius * 2.08, 24),
+      new THREE.MeshBasicMaterial({
+        color: '#F4C430',
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    outerReticle.rotation.x = -Math.PI / 2;
+    this.ballAltitudeRing.add(outerReticle);
+
+    this.ballAltitudeRing.position.y = 0.038;
     this.ballAltitudeRing.visible = false;
     this.scene.add(this.ballAltitudeRing);
 

@@ -313,9 +313,14 @@ export class MatchWorld {
     const dist = Math.hypot(dx, dz) || 1;
     const chainCount = this.passChain.team === shooter.team ? this.passChain.count : 0;
     const bonus = getChainBonus(chainCount);
-    const speed = (25 + power * 18) * bonus.paceMult;
-    const vy = (4.6 + power * 5.8) * (1 + (bonus.curveMult - 1) * 0.35); // true 3D rising curved shot!
-    const spinY = (shooter.z >= 0 ? -1 : 1) * (2.6 + power * 2.4) * bonus.curveMult * attackDir;
+    // FC26-style Timed Finishing green sweet-spot (74%–88% power -> +18% pace & curl)
+    const timedGreen = power >= 0.74 && power <= 0.88;
+    const timedMult = timedGreen ? 1.18 : 1.0;
+    const speed = (25 + power * 18) * bonus.paceMult * timedMult;
+    const vy = (4.6 + power * 5.8) * (1 + (bonus.curveMult - 1) * 0.35) * (timedGreen ? 1.08 : 1.0);
+    const spinY = (shooter.z >= 0 ? -1 : 1) * (2.6 + power * 2.4) * bonus.curveMult * timedMult * attackDir;
+    const kmh = Math.round(speed * 2.55);
+    const apexM = Number((0.75 + (vy * vy) / (2 * 22)).toFixed(1));
 
     shooter.facing = Math.atan2(dx, dz);
     shooter.kickTimer = 0.34;
@@ -327,7 +332,7 @@ export class MatchWorld {
       this.stats.onTarget[shooter.team] += 1;
     }
     const min = Math.min(90, Math.max(1, Math.ceil(this.matchSeconds / 60)));
-    this.telemetry.recordShot({
+    const shotXg = this.telemetry.recordShot({
       team: shooter.team,
       x: shooter.x,
       z: shooter.z,
@@ -337,8 +342,10 @@ export class MatchWorld {
       chain: chainCount,
       scorer: shooter.name,
     });
-    const chainNote = chainCount >= 2 ? ` off a CHAIN ×${chainCount}` : '';
-    this.telemetry.setCommentary(min, `#${shooter.num} ${shooter.name} bends a rising curler${chainNote}!`);
+    this.lastShotMetrics = { kmh, apexM, xg: shotXg, timedGreen };
+    const tag = timedGreen ? 'TIMED GREEN! ' : '';
+    const chainNote = chainCount >= 2 ? ` off CHAIN ×${chainCount}` : '';
+    this.telemetry.setCommentary(min, `${tag}#${shooter.num} ${shooter.name} · ${kmh} KM/H curler${chainNote} (xG ${shotXg.toFixed(2)})!`);
 
     kickBall(this.ball, {
       vx: (dx / dist) * speed,
@@ -784,6 +791,9 @@ export class MatchWorld {
       name: scorer ? scorer.name : 'VAN DER KERK',
       minute,
       chain,
+      kmh: this.lastShotMetrics?.kmh ?? 108,
+      apexM: this.lastShotMetrics?.apexM ?? 3.9,
+      xg: this.lastShotMetrics?.xg ?? 0.38,
     };
     this.scorers.push(record);
     this.lastGoal = record;
