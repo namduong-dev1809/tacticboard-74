@@ -28,10 +28,10 @@ export class BroadcastRenderer3D {
     this.scene.background = new THREE.Color('#78B7E6');
     this.scene.fog = new THREE.Fog('#ECE2CE', 148, 295);
 
-    // Golden-hour TV broadcast camera framing BOTH 3D goals & diving keepers 100% cleanly inside viewport
-    this.camera = new THREE.PerspectiveCamera(35.5, 1280 / 800, 0.5, 420);
-    this.camPos = new THREE.Vector3(0, 29.8, 67.2);
-    this.camTarget = new THREE.Vector3(0, 0.8, -3.5);
+    // Edge-to-edge golden-hour TV broadcast camera framing BOTH 3D goals 100% cleanly
+    this.camera = new THREE.PerspectiveCamera(36.8, 1280 / 800, 0.5, 420);
+    this.camPos = new THREE.Vector3(0, 28.0, 64.2);
+    this.camTarget = new THREE.Vector3(0, 0.8, -3.2);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camTarget);
     this.cameraOverride = null;
@@ -163,6 +163,11 @@ export class BroadcastRenderer3D {
     this.chainGroup = new THREE.Group();
     this.chainGroup.position.y = 0.055;
     this.scene.add(this.chainGroup);
+
+    // 3b. Physical PRESS TRAP shadow wedges projected on the turf from pressing defenders toward the ball
+    this.pressTrapGroup = new THREE.Group();
+    this.pressTrapGroup.position.y = 0.044;
+    this.scene.add(this.pressTrapGroup);
 
     // 4. Subtle turf-dust puffs under sprinting boots
     const dustCount = 48;
@@ -360,6 +365,61 @@ export class BroadcastRenderer3D {
     }
   }
 
+  _updatePressTraps() {
+    while (this.pressTrapGroup.children.length > 0) {
+      const child = this.pressTrapGroup.children.pop();
+      child.geometry?.dispose();
+    }
+    if (this.world.phase !== 'play') return;
+
+    const b = this.world.ball;
+    const pressers = this.world.players.filter((p) => p.isPressing);
+    if (pressers.length === 0) return;
+
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: '#F4C430',
+      transparent: true,
+      opacity: 0.24,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const edgeMat = new THREE.MeshBasicMaterial({
+      color: '#E04A2B',
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    for (const p of pressers) {
+      const dx = b.x - p.x;
+      const dz = b.z - p.z;
+      const dist = Math.min(9.5, Math.max(3.5, Math.hypot(dx, dz)));
+      const angle = Math.atan2(dx, dz);
+      const halfSpread = 2.6;
+
+      // Sweeping triangular press-trap shadow wedge on the turf pointing straight toward the ball/carrier
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.lineTo(-halfSpread, -dist);
+      shape.lineTo(halfSpread, -dist);
+      shape.closePath();
+
+      const wedge = new THREE.Mesh(new THREE.ShapeGeometry(shape), coneMat);
+      wedge.rotation.x = -Math.PI / 2;
+      wedge.rotation.z = angle;
+      wedge.position.set(p.x, 0, p.z);
+      this.pressTrapGroup.add(wedge);
+
+      // Outer crimson pressure arc edge facing the ball
+      const arc = new THREE.Mesh(new THREE.RingGeometry(dist - 0.24, dist, 14, 1, -0.34, 0.68), edgeMat);
+      arc.rotation.x = -Math.PI / 2;
+      arc.rotation.z = angle - Math.PI / 2;
+      arc.position.set(p.x, 0.004, p.z);
+      this.pressTrapGroup.add(arc);
+    }
+  }
+
   _updateDust(dt) {
     // Emit subtle turf dust behind sprinting players
     for (const p of this.world.players) {
@@ -462,6 +522,9 @@ export class BroadcastRenderer3D {
     // Update chalk pass-chain buildup web
     this._updateChainWeb(this.world.passChain.segments);
 
+    // Update physical PRESS TRAP shadow cones on the turf
+    this._updatePressTraps();
+
     // Update turf dust
     this._updateDust(dt);
 
@@ -483,8 +546,8 @@ export class BroadcastRenderer3D {
     } else {
       const followX = Math.max(-5.5, Math.min(5.5, b.x * 0.16));
       const followZ = Math.max(-2.5, Math.min(2.5, b.z * 0.1));
-      const desiredPos = new THREE.Vector3(followX, 29.8, 67.2 + followZ * 0.4);
-      const desiredTarget = new THREE.Vector3(followX * 0.55, 0.8, -3.5 + followZ * 0.45);
+      const desiredPos = new THREE.Vector3(followX, 27.6, 62.6 + followZ * 0.4);
+      const desiredTarget = new THREE.Vector3(followX * 0.55, 0.8, -3.2 + followZ * 0.45);
       this.camPos.lerp(desiredPos, Math.min(1, dt * 3.5));
       this.camTarget.lerp(desiredTarget, Math.min(1, dt * 4.0));
       this.camera.position.copy(this.camPos);

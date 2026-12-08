@@ -39,21 +39,31 @@ export function createPitchTexture() {
     ctx.fillRect(marginX + i * stripeW, marginY, stripeW + 1, fieldH);
   }
 
-  // Subtle cross-cut sunlit sheen bands
-  const sheen = ctx.createLinearGradient(0, marginY, 0, marginY + fieldH);
-  sheen.addColorStop(0, 'rgba(255, 245, 214, 0.08)');
-  sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.02)');
-  sheen.addColorStop(1, 'rgba(18, 44, 24, 0.08)');
+  // Warm golden-hour diagonal sunlit sheen + subtle north-canopy edge shadow
+  const sheen = ctx.createLinearGradient(0, marginY, w, marginY + fieldH);
+  sheen.addColorStop(0, 'rgba(255, 224, 150, 0.14)');
+  sheen.addColorStop(0.52, 'rgba(255, 245, 210, 0.04)');
+  sheen.addColorStop(1, 'rgba(14, 38, 20, 0.12)');
   ctx.fillStyle = sheen;
   ctx.fillRect(marginX, marginY, fieldW, fieldH);
 
-  // Micro-blade turf grain noise
-  for (let i = 0; i < 24000; i++) {
+  // Micro-blade turf grain noise + subtle cleat scuff strokes
+  for (let i = 0; i < 28000; i++) {
     const x = rng() * w;
     const y = rng() * h;
-    const bright = rng() > 0.5;
-    ctx.fillStyle = bright ? 'rgba(225, 245, 196, 0.075)' : 'rgba(14, 42, 22, 0.08)';
-    ctx.fillRect(x, y, 2 + rng() * 3, 1 + rng() * 2);
+    const bright = rng() > 0.48;
+    ctx.fillStyle = bright ? 'rgba(232, 248, 198, 0.085)' : 'rgba(12, 38, 19, 0.09)';
+    ctx.fillRect(x, y, 2 + rng() * 3.5, 1 + rng() * 2);
+  }
+  for (let i = 0; i < 140; i++) {
+    const x = marginX + rng() * fieldW;
+    const y = marginY + rng() * fieldH;
+    ctx.strokeStyle = 'rgba(116, 94, 58, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rng() - 0.5) * 26, y + (rng() - 0.5) * 14);
+    ctx.stroke();
   }
 
   // Worn 1974 penalty-box & six-yard dirt patches + center-spot wear

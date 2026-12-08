@@ -41,11 +41,11 @@ export class Stadium3D {
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
     const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0.0, '#3B7EC6');
-    g.addColorStop(0.35, '#74B4E4');
-    g.addColorStop(0.55, '#CBE1F0');
-    g.addColorStop(0.68, '#F6E8CC');
-    g.addColorStop(0.76, '#E9D6B5');
+    g.addColorStop(0.0, '#2C69B3');
+    g.addColorStop(0.32, '#6BA8DC');
+    g.addColorStop(0.52, '#E5D9C4');
+    g.addColorStop(0.66, '#F8D494');
+    g.addColorStop(0.76, '#F2BE72');
     g.addColorStop(1.0, '#CBBFA8');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 256);
@@ -80,9 +80,9 @@ export class Stadium3D {
   }
 
   _buildPitchAndApron() {
-    // Outer stadium floor slab (warm sunlit 1974 concrete concourse)
+    // Outer stadium floor slab (lush dark-emerald perimeter grass instead of dead beige concrete)
     const baseGeo = new THREE.PlaneGeometry(175, 130);
-    const baseMat = new THREE.MeshStandardMaterial({ color: '#B5AEA0', roughness: 0.94, metalness: 0.0 });
+    const baseMat = new THREE.MeshStandardMaterial({ color: '#215B34', roughness: 0.92, metalness: 0.0 });
     const base = new THREE.Mesh(baseGeo, baseMat);
     base.rotation.x = -Math.PI / 2;
     base.position.y = -0.04;
@@ -584,6 +584,20 @@ export class Stadium3D {
       );
       halo.position.set(0, 0, 0.42);
       bankGroup.add(halo);
+      // Soft translucent golden-hour volumetric light beam angling toward pitch
+      const beam = new THREE.Mesh(
+        new THREE.ConeGeometry(8.5, 24, 14, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: '#FFE59E',
+          transparent: true,
+          opacity: 0.048,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      beam.rotation.x = Math.PI / 2;
+      beam.position.set(0, 0, 12.2);
+      bankGroup.add(beam);
       tower.add(bankGroup);
 
       this.root.add(tower);

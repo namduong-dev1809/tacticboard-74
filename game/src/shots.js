@@ -39,10 +39,10 @@ export function stageShotScene(shotName, world, renderer) {
   world.ball.ownerId = null;
   world.passLanePreview = null;
 
-  // Golden-hour broadcast camera: BOTH 3D goals & diving keepers framed 100% cleanly inside viewport
+  // Edge-to-edge golden-hour broadcast camera: BOTH 3D goals framed 100% cleanly
   renderer.cameraOverride = {
-    pos: new THREE.Vector3(0, 29.8, 67.2),
-    target: new THREE.Vector3(0, 0.8, -3.5),
+    pos: new THREE.Vector3(0, 28.0, 64.2),
+    target: new THREE.Vector3(0, 0.8, -3.2),
   };
 
   if (shotName === 'cover') {
@@ -170,8 +170,8 @@ export function stageShotScene(shotName, world, renderer) {
     // 3-tactics.jpg: High tactical broadcast angle + floating 1974 Editorial Tactical Slate on right,
     // showing 3-pass CHAIN x3 web, diagonal wing switch arrow, 2 HIGH PRESS trap rings, stamina arcs & PRO LOCK mode.
     renderer.cameraOverride = {
-      pos: new THREE.Vector3(-1.5, 31.4, 67.8),
-      target: new THREE.Vector3(2.0, 0.7, -3.2),
+      pos: new THREE.Vector3(-1.5, 29.0, 63.4),
+      target: new THREE.Vector3(2.2, 0.7, -3.0),
     };
 
     world.phase = 'play';
