@@ -31,13 +31,21 @@ export function createPitchTexture() {
   ctx.fillStyle = '#2A6D3F';
   ctx.fillRect(0, 0, w, h);
 
-  // 14 crisp mowed stripes across the pitch length
+  // 14 crisp mowed stripes across the pitch length (rich filmic Kodachrome 1974 emerald)
   const stripes = 14;
   const stripeW = fieldW / stripes;
   for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 === 0 ? PALETTE.turfDark : PALETTE.turfLight;
+    ctx.fillStyle = i % 2 === 0 ? '#1F6334' : '#2D7E45';
     ctx.fillRect(marginX + i * stripeW, marginY, stripeW + 1, fieldH);
   }
+
+  // Realistic soft shadow falloff cast by the North grandstand canopy onto upper touchline
+  const canopyShade = ctx.createLinearGradient(0, 0, 0, marginY + fieldH * 0.28);
+  canopyShade.addColorStop(0, 'rgba(10, 26, 15, 0.28)');
+  canopyShade.addColorStop(0.55, 'rgba(12, 30, 18, 0.10)');
+  canopyShade.addColorStop(1, 'rgba(12, 30, 18, 0)');
+  ctx.fillStyle = canopyShade;
+  ctx.fillRect(0, 0, w, marginY + fieldH * 0.28);
 
   // Warm golden-hour diagonal sunlit sheen + subtle north-canopy edge shadow
   const sheen = ctx.createLinearGradient(0, marginY, w, marginY + fieldH);
@@ -171,6 +179,80 @@ export function createPitchTexture() {
   }
 
   return configureTexture(canvas);
+}
+
+// Mowed-stripe directional roughness map: alternating grass cut angles catch golden-hour sun realistically
+export function createPitchRoughnessMap() {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const rng = createRng(1975);
+
+  const marginX = 48;
+  const marginY = 32;
+  const fieldW = w - marginX * 2;
+  const fieldH = h - marginY * 2;
+
+  ctx.fillStyle = 'rgb(228,228,228)';
+  ctx.fillRect(0, 0, w, h);
+
+  const stripes = 14;
+  const stripeW = fieldW / stripes;
+  for (let i = 0; i < stripes; i++) {
+    // Alternating cut direction: one reflects sun more smoothly (178), next is rougher (224)
+    ctx.fillStyle = i % 2 === 0 ? 'rgb(224,224,224)' : 'rgb(176,176,176)';
+    ctx.fillRect(marginX + i * stripeW, marginY, stripeW + 1, fieldH);
+  }
+
+  for (let i = 0; i < 12000; i++) {
+    const v = 175 + Math.floor(rng() * 65);
+    ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    ctx.fillRect(rng() * w, rng() * h, 2, 2);
+  }
+  return configureTexture(canvas, { srgb: false });
+}
+
+// Micro-blade turf bump map for tactile sunlit grass relief
+export function createPitchBumpMap() {
+  const w = 512;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const rng = createRng(1976);
+
+  ctx.fillStyle = 'rgb(128,128,128)';
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 18000; i++) {
+    const v = 70 + Math.floor(rng() * 115);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 2 + rng() * 3);
+  }
+  return configureTexture(canvas, { repeatX: 8, repeatY: 5, srgb: false });
+}
+
+let cachedSoftShadow = null;
+// Smooth Gaussian radial shadow texture for realistic feathered player AO & ball optical penumbra
+export function createSoftShadowTexture() {
+  if (cachedSoftShadow) return cachedSoftShadow;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
+  g.addColorStop(0.0, 'rgba(6, 16, 9, 0.72)');
+  g.addColorStop(0.45, 'rgba(8, 20, 11, 0.42)');
+  g.addColorStop(0.78, 'rgba(10, 24, 13, 0.12)');
+  g.addColorStop(1.0, 'rgba(10, 24, 13, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  cachedSoftShadow = configureTexture(canvas);
+  return cachedSoftShadow;
 }
 
 export function createTelstarTexture() {

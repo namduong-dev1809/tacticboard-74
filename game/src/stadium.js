@@ -6,6 +6,8 @@ import {
   createAdBoardTexture,
   createConcreteTexture,
   createNetTexture,
+  createPitchBumpMap,
+  createPitchRoughnessMap,
   createPitchTexture,
 } from './textures.js';
 
@@ -41,11 +43,11 @@ export class Stadium3D {
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
     const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0.0, '#2C69B3');
-    g.addColorStop(0.32, '#6BA8DC');
-    g.addColorStop(0.52, '#E5D9C4');
-    g.addColorStop(0.66, '#F8D494');
-    g.addColorStop(0.76, '#F2BE72');
+    g.addColorStop(0.0, '#1E58A8');
+    g.addColorStop(0.30, '#4E94D4');
+    g.addColorStop(0.50, '#9EC8EA');
+    g.addColorStop(0.64, '#E8DFC8');
+    g.addColorStop(0.74, '#F7D29A');
     g.addColorStop(1.0, '#CBBFA8');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 256);
@@ -101,11 +103,17 @@ export class Stadium3D {
     const pitchW = PITCH.length * (2048 / (2048 - 192));
     const pitchD = PITCH.width * (1024 / (1024 - 128));
     const pitchTex = createPitchTexture();
+    const pitchRough = createPitchRoughnessMap();
+    const pitchBump = createPitchBumpMap();
     const pitchGeo = new THREE.PlaneGeometry(pitchW, pitchD);
     const pitchMat = new THREE.MeshStandardMaterial({
       map: pitchTex,
-      roughness: 0.9,
+      roughnessMap: pitchRough,
+      bumpMap: pitchBump,
+      bumpScale: 0.14,
+      roughness: 0.92,
       metalness: 0.02,
+      envMapIntensity: 0.78,
     });
     const pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
     pitchMesh.rotation.x = -Math.PI / 2;
@@ -157,8 +165,8 @@ export class Stadium3D {
   }
 
   _buildGoals() {
-    const postMat = new THREE.MeshStandardMaterial({ color: '#FAF8F2', roughness: 0.35, metalness: 0.15 });
-    const stanchionMat = new THREE.MeshStandardMaterial({ color: '#C6CCC8', roughness: 0.5, metalness: 0.4 });
+    const postMat = new THREE.MeshStandardMaterial({ color: '#FDFBF7', roughness: 0.22, metalness: 0.32, envMapIntensity: 1.4 });
+    const stanchionMat = new THREE.MeshStandardMaterial({ color: '#B8C2BC', roughness: 0.35, metalness: 0.55, envMapIntensity: 1.2 });
     const netTex = createNetTexture();
     const netMat = new THREE.MeshStandardMaterial({
       map: netTex,

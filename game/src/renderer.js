@@ -2,7 +2,7 @@
 // Telstar ball + altitude ground shadow + dotted drop-line, 3D curved chalk shot ribbon, and chalk pass lanes.
 import * as THREE from '../vendor/three.module.min.js';
 import { PALETTE, PITCH } from './config.js';
-import { createTelstarTexture } from './textures.js';
+import { createSoftShadowTexture, createTelstarTexture } from './textures.js';
 import { Stadium3D } from './stadium.js';
 import { PlayerRig3D } from './players.js';
 
@@ -21,12 +21,12 @@ export class BroadcastRenderer3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#78B7E6');
-    this.scene.fog = new THREE.Fog('#ECE2CE', 148, 295);
+    this.scene.background = new THREE.Color('#62A2DA');
+    this.scene.fog = new THREE.Fog('#DEE6EC', 185, 360);
 
     // Edge-to-edge golden-hour TV broadcast camera framing BOTH 3D goals 100% cleanly
     this.camera = new THREE.PerspectiveCamera(36.8, 1280 / 800, 0.5, 420);
@@ -36,6 +36,7 @@ export class BroadcastRenderer3D {
     this.camera.lookAt(this.camTarget);
     this.cameraOverride = null;
 
+    this._buildEnvironmentMap();
     this._setupLighting();
     this.stadium = new Stadium3D(this.scene, world.homeClub, world.awayClub);
     this._buildBall();
@@ -46,53 +47,88 @@ export class BroadcastRenderer3D {
     this.resize(window.innerWidth, window.innerHeight);
   }
 
+  _buildEnvironmentMap() {
+    // Procedural golden-hour IBL sky/sun/turf environment map so goalposts, leather ball & jerseys catch real reflections
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0.0, '#2B68B8');
+    g.addColorStop(0.35, '#78B6E8');
+    g.addColorStop(0.49, '#FCE3B2');
+    g.addColorStop(0.54, '#E8C58E');
+    g.addColorStop(0.65, '#3A7446');
+    g.addColorStop(1.0, '#1D4226');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 128);
+
+    // Warm golden sun disc in upper-west sky for crisp specular highlights
+    const sunGrad = ctx.createRadialGradient(54, 42, 2, 54, 42, 28);
+    sunGrad.addColorStop(0, 'rgba(255, 252, 235, 1.0)');
+    sunGrad.addColorStop(0.3, 'rgba(255, 224, 150, 0.85)');
+    sunGrad.addColorStop(1, 'rgba(255, 210, 130, 0.0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(20, 10, 70, 70);
+
+    const eqTex = new THREE.CanvasTexture(c);
+    eqTex.mapping = THREE.EquirectangularReflectionMapping;
+    eqTex.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromEquirectangular(eqTex).texture;
+    eqTex.dispose();
+    pmrem.dispose();
+  }
+
   _setupLighting() {
-    // Rich golden-hour 1974 afternoon sunlight casting crisp 2048x2048 soft shadows
-    const sun = new THREE.DirectionalLight('#FFE3A8', 3.05);
-    sun.position.set(-46, 50, 38);
+    // Lower cinematic 28-deg golden-hour sun casting long, dramatic, soft 2048x2048 shadows across the grass
+    const sun = new THREE.DirectionalLight('#FFD994', 3.35);
+    sun.position.set(-56, 32, 26);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 2048;
     sun.shadow.mapSize.height = 2048;
-    sun.shadow.camera.near = 15;
-    sun.shadow.camera.far = 180;
-    const d = 52;
+    sun.shadow.camera.near = 14;
+    sun.shadow.camera.far = 175;
+    const d = 46;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
-    sun.shadow.camera.top = 38;
-    sun.shadow.camera.bottom = -38;
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.04;
+    sun.shadow.camera.top = 34;
+    sun.shadow.camera.bottom = -34;
+    sun.shadow.bias = -0.00045;
+    sun.shadow.normalBias = 0.038;
+    sun.shadow.radius = 2.6;
     this.scene.add(sun);
 
-    // Sky/grass bounce hemisphere light (warm golden fill so players & stands glow)
-    const hemi = new THREE.HemisphereLight('#DDF0FF', '#3E8149', 1.35);
+    // Cool cerulean sky + deep emerald turf bounce hemisphere light
+    const hemi = new THREE.HemisphereLight('#A8D5FF', '#285A34', 1.18);
     this.scene.add(hemi);
 
-    // Warm golden rim fill from east end
-    const rim = new THREE.DirectionalLight('#FFD58A', 0.85);
-    rim.position.set(48, 26, -32);
+    // Warm golden backlight rim from east end separating players & goal nets from the stands
+    const rim = new THREE.DirectionalLight('#FFC675', 0.92);
+    rim.position.set(50, 22, -30);
     this.scene.add(rim);
   }
 
   _buildBall() {
     const tex = createTelstarTexture();
-    const geo = new THREE.SphereGeometry(PITCH.ballRadius * 1.22, 24, 18);
+    const geo = new THREE.SphereGeometry(PITCH.ballRadius * 1.22, 28, 22);
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.36,
-      metalness: 0.04,
+      roughness: 0.34,
+      metalness: 0.05,
+      envMapIntensity: 1.25,
     });
     this.ballMesh = new THREE.Mesh(geo, mat);
     this.ballMesh.castShadow = true;
     this.scene.add(this.ballMesh);
 
-    // Crisp dark turf ground shadow projected directly beneath ball (shows 3D altitude clearly!)
+    // Feathered optical penumbra ground shadow projected beneath ball (widens & softens with altitude)
     this.ballShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(PITCH.ballRadius * 1.18, 20),
+      new THREE.PlaneGeometry(PITCH.ballRadius * 3.1, PITCH.ballRadius * 3.1),
       new THREE.MeshBasicMaterial({
-        color: '#0A160D',
+        map: createSoftShadowTexture(),
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.85,
         depthWrite: false,
       }),
     );

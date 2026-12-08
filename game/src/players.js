@@ -1,7 +1,7 @@
 // Articulated 3D footballers (head, sculpted hair, collared numbered jersey torso, shorts, articulated legs/arms),
 // dynamic sprinting/kicking/diving-keeper/celebration poses, plus 3D turf stamina arcs & golden press rings.
 import * as THREE from '../vendor/three.module.min.js';
-import { createJerseyTexture } from './textures.js';
+import { createJerseyTexture, createSoftShadowTexture } from './textures.js';
 
 const SKIN_TONES = ['#F5CFAF', '#E9BA94', '#D9A37A', '#C38860', '#F7D7BA', '#D2986F', '#EEBE9B'];
 const HAIR_TONES = ['#D8AD5C', '#7A4E28', '#3D2B1F', '#B68342', '#5C3A21', '#E3C06E', '#4B3322'];
@@ -58,10 +58,10 @@ export class PlayerRig3D {
     const bootMat = new THREE.MeshStandardMaterial({ color: '#141715', roughness: 0.55 });
     const gloveMat = new THREE.MeshStandardMaterial({ color: '#FAF8F0', roughness: 0.65 });
 
-    // Ground contact shadow disc (subtle AO anchor under feet)
+    // Soft feathered Gaussian AO contact shadow under boots
     const contactShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.85, 16),
-      new THREE.MeshBasicMaterial({ color: '#0C1A10', transparent: true, opacity: 0.32, depthWrite: false }),
+      new THREE.PlaneGeometry(2.35, 2.35),
+      new THREE.MeshBasicMaterial({ map: createSoftShadowTexture(), transparent: true, opacity: 0.75, depthWrite: false }),
     );
     contactShadow.rotation.x = -Math.PI / 2;
     contactShadow.position.y = 0.025;
