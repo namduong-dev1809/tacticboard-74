@@ -532,6 +532,15 @@ export class BroadcastRenderer3D {
     if (this.cameraOverride) {
       this.camera.position.copy(this.cameraOverride.pos);
       this.camera.lookAt(this.cameraOverride.target);
+    } else if (this.world.phase === 'goal' && this.world.lastGoal) {
+      // Automatic FC26-style Goal Pro-Cam swooping behind the scorer toward the bulging net & erupting stand
+      const dir = this.world.lastGoal.team === 0 ? 1 : -1;
+      const desiredPos = new THREE.Vector3(dir * 15.0, 9.6, 22.8);
+      const desiredTarget = new THREE.Vector3(dir * 31.5, 2.5, -1.8);
+      this.camPos.lerp(desiredPos, Math.min(1, dt * 4.5));
+      this.camTarget.lerp(desiredTarget, Math.min(1, dt * 5.0));
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camTarget);
     } else if (this.world.proLock.enabled && this.world.proLock.proCamera) {
       // FC26-style behind-the-player Pro-Cam tracking the locked footballer toward the attacking goal
       const locked = this.world.proLock.getLockedPlayer(this.world);

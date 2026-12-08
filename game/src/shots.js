@@ -108,14 +108,15 @@ export function stageShotScene(shotName, world, renderer) {
   }
 
   if (shotName === 'goal') {
-    // 2-goal.jpg: Dramatic zoomed-in Action Goal Camera framing the bulging 3D net,
-    // sprawled keeper, leaping #9 striker, erupting crowd & lower-third GOAL! graphic!
+    // 2-goal.jpg: FC26-style Goal Pro-Cam right behind #9 VAN DER KERK looking into the bulging 3D net,
+    // sprawled keeper, erupting stand with waving flags & confetti, and lower-third GOAL! graphic!
     renderer.cameraOverride = {
-      pos: new THREE.Vector3(11.5, 13.5, 34.5),
-      target: new THREE.Vector3(28.5, 2.5, -2.5),
+      pos: new THREE.Vector3(15.2, 9.8, 23.2),
+      target: new THREE.Vector3(31.2, 2.4, -1.8),
     };
 
     world.phase = 'goal';
+    world.proLock.rating = 9.2;
     world.score = [3, 1];
     world.matchSeconds = 75 * 60 + 2;
     world.lastGoal = {

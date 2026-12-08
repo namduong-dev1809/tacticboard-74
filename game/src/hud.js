@@ -103,6 +103,8 @@ export class EditorialHUD {
       chainCallout: document.getElementById('chain-callout'),
       chainText: document.getElementById('chain-text'),
       shootoutPill: document.getElementById('shootout-pill'),
+      procamPill: document.getElementById('procam-pill'),
+      procamText: document.getElementById('procam-text'),
       goalBanner: document.getElementById('goal-banner'),
       goalKicker: document.getElementById('goal-kicker'),
       goalTitle: document.getElementById('goal-title'),
@@ -254,6 +256,20 @@ export class EditorialHUD {
     this.el.shootoutPill.classList.toggle('visible', w.phase === 'shootout');
     if (w.phase === 'shootout') {
       this.el.shootoutPill.textContent = w.shootout.resultText;
+    }
+
+    // Goal Pro-Cam / Player-Cam indicator pill (appears on goal or when Pro-Cam is toggled)
+    const showProCam = (w.phase === 'goal' && Boolean(w.lastGoal)) || (w.phase === 'play' && w.proLock?.enabled && w.proLock?.proCamera);
+    if (this.el.procamPill) {
+      this.el.procamPill.classList.toggle('visible', showProCam);
+      if (showProCam) {
+        if (w.phase === 'goal' && w.lastGoal) {
+          this.el.procamText.textContent = `GOAL PRO-CAM · #${w.lastGoal.num} ${w.lastGoal.name} · ${w.proLock.rating.toFixed(1)}`;
+        } else {
+          const lp = w.proLock.getLockedPlayer(w);
+          this.el.procamText.textContent = `PRO-CAM · #${lp?.num ?? 9} ${lp?.name ?? 'VAN DER KERK'} · ${w.proLock.rating.toFixed(1)}`;
+        }
+      }
     }
 
     // Non-dimming lower-third Goal banner
