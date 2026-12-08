@@ -21,6 +21,7 @@ function placeTeam(world, team, coords) {
     p.sprawled = Boolean(c.sprawled);
     p.celebrating = Boolean(c.celebrating);
     p.applauding = Boolean(c.applauding);
+    p.dejected = Boolean(c.dejected);
     p.isPressing = Boolean(c.isPressing);
   }
 }
@@ -33,10 +34,10 @@ export function stageShotScene(shotName, world, renderer) {
   world.ball.ownerId = null;
   world.passLanePreview = null;
 
-  // Wide broadcast camera framing BOTH 3D goals & packed terraces edge-to-edge (zero dead bottom strip!)
+  // Closer wide broadcast camera (~8% zoom): BOTH 3D goals, benches & skyline lamp banks framed cleanly
   renderer.cameraOverride = {
-    pos: new THREE.Vector3(0, 35.2, 76.5),
-    target: new THREE.Vector3(0, 0.3, -5.8),
+    pos: new THREE.Vector3(0, 31.8, 70.5),
+    target: new THREE.Vector3(0, 0.9, -5.8),
   };
 
   if (shotName === 'cover') {
@@ -150,8 +151,8 @@ export function stageShotScene(shotName, world, renderer) {
     ];
     world.passChain = { team: 0, count: 0, segments: [] };
 
-    // Deform right net & burst crowd + 3D confetti deterministically
-    renderer.stadium.triggerGoalNetBulge(1, 1.95, -1.65, 1.45);
+    // Deform right net dramatically & burst crowd + 3D confetti deterministically
+    renderer.stadium.triggerGoalNetBulge(1, 1.95, -1.65, 1.85);
     renderer.stadium.update(0.05, world.timeSec);
     renderer.stadium.setDeterministicCelebration(world.timeSec, 1);
 
@@ -235,24 +236,25 @@ export function stageShotScene(shotName, world, renderer) {
       { team: 0, num: 9, name: 'VAN DER KERK', minute: 75, chain: 2 },
     ];
 
+    // Winning team (ORA) celebrates with raised arms; losing team (AZU) dejected hands-on-hips
     placeTeam(world, 0, [
-      { x: -16, z: -4, facing: Math.PI, stamina: 0.8, applauding: true },
-      { x: -11, z: -7, facing: Math.PI, stamina: 0.72, applauding: true },
-      { x: -6, z: -5, facing: Math.PI, stamina: 0.74, applauding: true },
-      { x: -2, z: -9, facing: Math.PI, stamina: 0.66, applauding: true },
-      { x: 4, z: -6, facing: Math.PI, stamina: 0.7, applauding: true },
-      { x: 9, z: -8, facing: Math.PI, stamina: 0.68, applauding: true },
-      { x: 14, z: -5, facing: Math.PI, stamina: 0.65, applauding: true },
+      { x: -24, z: -2, facing: Math.PI, stamina: 0.8, celebrating: true },
+      { x: -19, z: -9, facing: Math.PI, stamina: 0.72, celebrating: true },
+      { x: -16, z: 6, facing: Math.PI, stamina: 0.74, celebrating: true },
+      { x: -13, z: -12, facing: Math.PI, stamina: 0.66, celebrating: true },
+      { x: 16, z: -9, facing: Math.PI, stamina: 0.7, celebrating: true },
+      { x: 20, z: 5, facing: Math.PI, stamina: 0.68, celebrating: true },
+      { x: 24, z: -4, facing: Math.PI, stamina: 0.65, celebrating: true },
     ]);
 
     placeTeam(world, 1, [
-      { x: 24, z: 3, facing: -Math.PI / 2, stamina: 0.82, applauding: true },
-      { x: 16, z: 9, facing: Math.PI, stamina: 0.64, applauding: true },
-      { x: 10, z: 11, facing: Math.PI, stamina: 0.6, applauding: true },
-      { x: 3, z: 9, facing: Math.PI, stamina: 0.58, applauding: true },
-      { x: -4, z: 11, facing: Math.PI, stamina: 0.62, applauding: true },
-      { x: -11, z: 8, facing: Math.PI, stamina: 0.66, applauding: true },
-      { x: -18, z: 10, facing: Math.PI, stamina: 0.7, applauding: true },
+      { x: 28, z: 1, facing: -Math.PI / 2, stamina: 0.82, dejected: true },
+      { x: 22, z: 11, facing: -0.6, stamina: 0.64, dejected: true },
+      { x: 17, z: -14, facing: 0.4, stamina: 0.6, dejected: true },
+      { x: 14, z: 12, facing: -0.4, stamina: 0.58, dejected: true },
+      { x: -14, z: 12, facing: 0.5, stamina: 0.62, dejected: true },
+      { x: -20, z: 10, facing: 0.3, stamina: 0.66, dejected: true },
+      { x: -25, z: -11, facing: 0.6, stamina: 0.7, dejected: true },
     ]);
 
     world.ball.x = 0;

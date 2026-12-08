@@ -420,14 +420,16 @@ export class MatchWorld {
     this.phase = 'fulltime';
     this.matchSeconds = 5400;
     this.ball.ownerId = null;
+    const winner = this.score[0] > this.score[1] ? 0 : (this.score[1] > this.score[0] ? 1 : -1);
     for (const p of this.players) {
       p.vx = 0;
       p.vz = 0;
       p.isPressing = false;
-      p.celebrating = false;
       p.sprawled = false;
-      p.applauding = true;
-      p.facing = Math.PI; // applaud north terrace
+      p.celebrating = p.team === winner;
+      p.applauding = winner === -1;
+      p.dejected = winner !== -1 && p.team !== winner;
+      p.facing = Math.PI;
     }
     this.audio?.playWhistle(true);
   }

@@ -28,10 +28,10 @@ export class BroadcastRenderer3D {
     this.scene.background = new THREE.Color('#8CC4EE');
     this.scene.fog = new THREE.Fog('#DCE8F0', 145, 290);
 
-    // Wide TV broadcast camera framing BOTH 3D goals & packed terraces edge-to-edge
+    // Wide TV broadcast camera framing BOTH 3D goals, benches & skyline lamp banks edge-to-edge
     this.camera = new THREE.PerspectiveCamera(33, 1280 / 800, 0.5, 420);
-    this.camPos = new THREE.Vector3(0, 35.2, 76.5);
-    this.camTarget = new THREE.Vector3(0, 0.3, -5.8);
+    this.camPos = new THREE.Vector3(0, 31.8, 70.5);
+    this.camTarget = new THREE.Vector3(0, 0.9, -5.8);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camTarget);
     this.cameraOverride = null;
@@ -286,14 +286,14 @@ export class BroadcastRenderer3D {
 
     // Chalk arrowhead near target
     const headShape = new THREE.Shape();
-    headShape.moveTo(0, 0.85);
-    headShape.lineTo(-0.58, -0.45);
-    headShape.lineTo(0.58, -0.45);
+    headShape.moveTo(0, 1.15);
+    headShape.lineTo(-0.78, -0.58);
+    headShape.lineTo(0.78, -0.58);
     headShape.closePath();
     const head = new THREE.Mesh(new THREE.ShapeGeometry(headShape), mat);
     head.rotation.x = -Math.PI / 2;
     head.rotation.z = angle;
-    head.position.set(toX - nx * 1.55, 0.005, toZ - nz * 1.55);
+    head.position.set(toX - nx * 1.75, 0.008, toZ - nz * 1.75);
     group.add(head);
   }
 
@@ -307,17 +307,22 @@ export class BroadcastRenderer3D {
     const lineMat = new THREE.MeshBasicMaterial({
       color: '#FFFDF5',
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.85,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     const nodeMat = new THREE.MeshBasicMaterial({
       color: '#F4C430',
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
+    const headShape = new THREE.Shape();
+    headShape.moveTo(0, 0.95);
+    headShape.lineTo(-0.62, -0.48);
+    headShape.lineTo(0.62, -0.48);
+    headShape.closePath();
 
     for (const seg of segments) {
       const dx = seg.x2 - seg.x1;
@@ -330,14 +335,22 @@ export class BroadcastRenderer3D {
 
       const dashLen = 1.45;
       const gapLen = 0.7;
-      for (let d = 0.6; d < dist - 0.6; d += dashLen + gapLen) {
-        const len = Math.min(dashLen, dist - 0.6 - d);
+      for (let d = 0.7; d < dist - 2.0; d += dashLen + gapLen) {
+        const len = Math.min(dashLen, dist - 2.0 - d);
+        if (len <= 0.2) break;
         const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.36, len), lineMat);
         strip.rotation.x = -Math.PI / 2;
         strip.rotation.z = angle;
         strip.position.set(seg.x1 + nx * (d + len / 2), 0, seg.z1 + nz * (d + len / 2));
         this.chainGroup.add(strip);
       }
+
+      // 3D chalk arrowhead pointing pass direction
+      const head = new THREE.Mesh(new THREE.ShapeGeometry(headShape), nodeMat);
+      head.rotation.x = -Math.PI / 2;
+      head.rotation.z = angle;
+      head.position.set(seg.x2 - nx * 1.55, 0.008, seg.z2 - nz * 1.55);
+      this.chainGroup.add(head);
 
       // Chalk node circle at pass origin
       const node = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.78, 18), nodeMat);
@@ -459,8 +472,8 @@ export class BroadcastRenderer3D {
     } else {
       const followX = Math.max(-5.5, Math.min(5.5, b.x * 0.16));
       const followZ = Math.max(-2.5, Math.min(2.5, b.z * 0.1));
-      const desiredPos = new THREE.Vector3(followX, 35.2, 76.5 + followZ * 0.4);
-      const desiredTarget = new THREE.Vector3(followX * 0.55, 0.3, -5.8 + followZ * 0.45);
+      const desiredPos = new THREE.Vector3(followX, 31.8, 70.5 + followZ * 0.4);
+      const desiredTarget = new THREE.Vector3(followX * 0.55, 0.9, -5.8 + followZ * 0.45);
       this.camPos.lerp(desiredPos, Math.min(1, dt * 3.5));
       this.camTarget.lerp(desiredTarget, Math.min(1, dt * 4.0));
       this.camera.position.copy(this.camPos);

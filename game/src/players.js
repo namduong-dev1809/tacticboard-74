@@ -249,14 +249,24 @@ export class PlayerRig3D {
       this.rightArm.rotation.set(-2.75, 0, 0.35);
       this.leftLeg.rotation.set(0.25 * Math.sin(timeSec * 7.5), 0, 0);
       this.rightLeg.rotation.set(-0.25 * Math.sin(timeSec * 7.5), 0, 0);
+    } else if (p.dejected) {
+      // Losing team subdued hands-on-hips posture
+      this.bodyGroup.rotation.x = 0.08;
+      this.headGroup.rotation.x = 0.28;
+      this.leftArm.rotation.set(0.18, 0, 0.56);
+      this.rightArm.rotation.set(0.18, 0, -0.56);
+      this.leftLeg.rotation.set(0, 0, 0);
+      this.rightLeg.rotation.set(0, 0, 0);
     } else if (p.applauding) {
       // Full-time applauding crowd
+      this.headGroup.rotation.x = 0;
       const clap = Math.sin(timeSec * 9 + p.num) * 0.25;
       this.leftArm.rotation.set(-1.9, 0.45 + clap, -0.2);
       this.rightArm.rotation.set(-1.9, -0.45 - clap, 0.2);
       this.leftLeg.rotation.set(0, 0, 0);
       this.rightLeg.rotation.set(0, 0, 0);
     } else {
+      this.headGroup.rotation.x = 0;
       // Athletic sprinting / dribbling / kicking stride
       const stride = Math.sin(p.animPhase) * 0.95 * runAmp;
       this.bodyGroup.rotation.x = 0.18 * runAmp;

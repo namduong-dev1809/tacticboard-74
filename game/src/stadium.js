@@ -35,17 +35,39 @@ export class Stadium3D {
 
   _buildSkyDome() {
     const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 512;
+    canvas.width = 512;
+    canvas.height = 256;
     const ctx = canvas.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 0, 512);
-    g.addColorStop(0.0, PALETTE.skyTop);
-    g.addColorStop(0.45, PALETTE.skyMid);
-    g.addColorStop(0.72, '#D7E7F2');
-    g.addColorStop(0.84, PALETTE.skyHorizon);
-    g.addColorStop(1.0, '#D9CBB0');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.0, '#3B7EC6');
+    g.addColorStop(0.35, '#74B4E4');
+    g.addColorStop(0.55, '#CBE1F0');
+    g.addColorStop(0.68, '#F6E8CC');
+    g.addColorStop(0.76, '#E9D6B5');
+    g.addColorStop(1.0, '#CBBFA8');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 512);
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Soft sunlit 1974 afternoon wispy clouds
+    ctx.fillStyle = 'rgba(255, 251, 242, 0.42)';
+    const clouds = [
+      [75, 118, 48, 10], [160, 106, 62, 12], [295, 114, 58, 11],
+      [410, 108, 66, 12], [220, 128, 44, 8], [468, 126, 38, 8],
+    ];
+    for (const [cx, cy, rx, ry] of clouds) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle distant parkland treeline silhouette along horizon
+    ctx.fillStyle = '#5D7B5E';
+    for (let x = 0; x < 512; x += 12) {
+      const h = 6 + ((x * 17) % 9);
+      ctx.beginPath();
+      ctx.arc(x, 166, h, Math.PI, 0);
+      ctx.fill();
+    }
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -209,10 +231,26 @@ export class Stadium3D {
       roofNet.position.set((goalX + backX) / 2, gH - 0.05, 0);
       group.add(roofNet);
 
+      // Golden-white impact shock-ring when ball smashes into net
+      const impactGroup = new THREE.Group();
+      const ringA = new THREE.Mesh(
+        new THREE.RingGeometry(0.62, 0.96, 20),
+        new THREE.MeshBasicMaterial({ color: '#FFFDF5', transparent: true, opacity: 0.95, side: THREE.DoubleSide }),
+      );
+      const ringB = new THREE.Mesh(
+        new THREE.RingGeometry(1.18, 1.44, 20),
+        new THREE.MeshBasicMaterial({ color: '#F4C430', transparent: true, opacity: 0.88, side: THREE.DoubleSide }),
+      );
+      impactGroup.add(ringA, ringB);
+      impactGroup.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
+      impactGroup.visible = false;
+      group.add(impactGroup);
+
       this.nets[side] = {
         mesh: backNet,
         geo: backNetGeo,
         basePos,
+        impactGroup,
         bulge: 0,
         impactY: gH * 0.55,
         impactZ: 0,
@@ -373,10 +411,45 @@ export class Stadium3D {
       this.root.add(endWall);
     }
 
-    // South low touchline barrier & recessed behind-board team dugouts (zero ad-board overlap)
-    const southWall = new THREE.Mesh(new THREE.BoxGeometry(86, 1.05, 0.65), wallMat);
-    southWall.position.set(0, 0.52, 26.2);
+    // South near-side touchline technical benches (coaches/subs) + vintage 1974 broadcast tripod cameras
+    const southWall = new THREE.Mesh(new THREE.BoxGeometry(86, 0.95, 0.6), wallMat);
+    southWall.position.set(0, 0.48, 25.8);
     this.root.add(southWall);
+
+    const benchColors = ['#E04A2B', '#1D4E89'];
+    const skinMat = new THREE.MeshStandardMaterial({ color: '#E8BC96', roughness: 0.8 });
+    for (let b = 0; b < 2; b++) {
+      const side = b === 0 ? -1 : 1;
+      const bx = side * 15.5;
+      const bz = 24.4;
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.55, 1.0), railMat);
+      bench.position.set(bx, 0.35, bz);
+      bench.castShadow = true;
+      this.root.add(bench);
+
+      const jacketMat = new THREE.MeshStandardMaterial({ color: benchColors[b], roughness: 0.8 });
+      for (let s = -2; s <= 2; s++) {
+        const subBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, 0.42), jacketMat);
+        subBody.position.set(bx + s * 1.15, 0.82, bz);
+        subBody.castShadow = true;
+        this.root.add(subBody);
+        const subHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), skinMat);
+        subHead.position.set(bx + s * 1.15, 1.38, bz);
+        this.root.add(subHead);
+      }
+    }
+
+    // Two vintage 1974 broadcast tripod cameras along near touchline
+    const camMat = new THREE.MeshStandardMaterial({ color: '#242A26', roughness: 0.5, metalness: 0.4 });
+    for (const cx of [-4.8, 4.8]) {
+      const tripod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.35, 1.15, 6), railMat);
+      tripod.position.set(cx, 0.58, 24.5);
+      this.root.add(tripod);
+      const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.92), camMat);
+      camBody.position.set(cx, 1.28, 24.4);
+      camBody.castShadow = true;
+      this.root.add(camBody);
+    }
 
     for (const side of [-1, 1]) {
       const dugout = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.4, 1.6), canopyMat);
@@ -388,12 +461,13 @@ export class Stadium3D {
 
   _buildPylonTowers() {
     const steelMat = new THREE.MeshStandardMaterial({ color: '#58625C', roughness: 0.55, metalness: 0.45 });
-    const headMat = new THREE.MeshStandardMaterial({ color: '#EDE9DF', roughness: 0.4, metalness: 0.2 });
+    const headMat = new THREE.MeshStandardMaterial({ color: '#2B332E', roughness: 0.5, metalness: 0.3 });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: '#FFF7E0' });
 
-    // 4 tall steel-lattice stadium towers at the four stadium corners
+    // 4 tall steel-lattice stadium pylons with visible 1974 multi-bulb lamp banks framing the skyline
     const positions = [
-      [-46, -34],
-      [46, -34],
+      [-43.5, -32.5],
+      [43.5, -32.5],
       [-48, 22],
       [48, 22],
     ];
@@ -401,22 +475,29 @@ export class Stadium3D {
       const tower = new THREE.Group();
       tower.position.set(px, 0, pz);
 
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.85, 31, 8), steelMat);
-      mast.position.y = 15.5;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.82, 19.0, 8), steelMat);
+      mast.position.y = 9.5;
       tower.add(mast);
 
-      // Cross-brace rings
-      for (let h = 6; h <= 24; h += 6) {
-        const ring = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 1.6), steelMat);
+      for (let h = 5; h <= 15; h += 5) {
+        const ring = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.5), steelMat);
         ring.position.y = h;
         tower.add(ring);
       }
 
-      // 1974 rectangular stadium lamp bank frame
-      const bank = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.8, 0.6), headMat);
-      bank.position.y = 31.2;
-      bank.lookAt(0, 0, 0);
-      tower.add(bank);
+      const bankGroup = new THREE.Group();
+      bankGroup.position.y = 19.6;
+      bankGroup.lookAt(0, 4, 0);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.9, 0.55), headMat);
+      bankGroup.add(frame);
+      for (let r = -1; r <= 1; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const bulb = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.62), bulbMat);
+          bulb.position.set(c * 0.84, r * 0.78, 0.3);
+          bankGroup.add(bulb);
+        }
+      }
+      tower.add(bankGroup);
 
       this.root.add(tower);
     }
@@ -711,18 +792,26 @@ export class Stadium3D {
           const worldZ = side === 1 ? bx : -bx;
           const worldY = by + PITCH.goalHeight / 2;
           const dist = Math.hypot(worldZ - net.impactZ, worldY - net.impactY);
-          const falloff = Math.exp(-dist * dist * 0.14);
+          const falloff = Math.exp(-dist * dist * 0.09);
           // Pin outer edges to goal frame
           const edgeZ = 1 - Math.pow(Math.abs(bx) / (PITCH.goalWidth / 2), 4);
           const edgeY = 1 - Math.pow(Math.abs(by) / (PITCH.goalHeight / 2), 4);
           const mask = Math.max(0, edgeZ * edgeY);
-          const ripple = 1 + Math.sin(net.phase - dist * 1.3) * 0.22;
-          const outBulge = -damp * 1.75 * falloff * mask * ripple;
+          const ripple = 1 + Math.sin(net.phase - dist * 1.4) * 0.24;
+          const outBulge = -damp * 2.65 * falloff * mask * ripple;
           pos.setZ(i, outBulge);
         }
         pos.needsUpdate = true;
         net.geo.computeVertexNormals();
+        if (net.impactGroup) {
+          net.impactGroup.visible = damp > 0.25;
+          net.impactGroup.position.set(side * (PITCH.halfL + PITCH.goalDepth - 0.15), net.impactY, net.impactZ);
+          const s = 0.85 + Math.min(0.6, damp * 0.35);
+          net.impactGroup.scale.set(s, s, 1);
+        }
         net.bulge = Math.max(0, net.bulge - dt * 0.42);
+      } else if (net.impactGroup) {
+        net.impactGroup.visible = false;
       }
     }
 
