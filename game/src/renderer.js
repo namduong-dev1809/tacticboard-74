@@ -28,10 +28,10 @@ export class BroadcastRenderer3D {
     this.scene.background = new THREE.Color('#8CC4EE');
     this.scene.fog = new THREE.Fog('#DCE8F0', 145, 290);
 
-    // Wide TV broadcast camera framing BOTH 3D goals, benches & skyline lamp banks edge-to-edge
-    this.camera = new THREE.PerspectiveCamera(33, 1280 / 800, 0.5, 420);
-    this.camPos = new THREE.Vector3(0, 31.8, 70.5);
-    this.camTarget = new THREE.Vector3(0, 0.9, -5.8);
+    // Golden-hour TV broadcast camera framing BOTH 3D goals & diving keepers 100% cleanly inside viewport
+    this.camera = new THREE.PerspectiveCamera(35.5, 1280 / 800, 0.5, 420);
+    this.camPos = new THREE.Vector3(0, 29.8, 67.2);
+    this.camTarget = new THREE.Vector3(0, 0.8, -3.5);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camTarget);
     this.cameraOverride = null;
@@ -48,8 +48,8 @@ export class BroadcastRenderer3D {
 
   _setupLighting() {
     // Golden 1974 afternoon directional sunlight casting crisp 2048x2048 soft shadows
-    const sun = new THREE.DirectionalLight('#FFF0D0', 2.75);
-    sun.position.set(-42, 58, 34);
+    const sun = new THREE.DirectionalLight('#FFECC4', 2.85);
+    sun.position.set(-44, 54, 36);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 2048;
     sun.shadow.mapSize.height = 2048;
@@ -64,22 +64,22 @@ export class BroadcastRenderer3D {
     sun.shadow.normalBias = 0.04;
     this.scene.add(sun);
 
-    // Sky/grass bounce hemisphere light
-    const hemi = new THREE.HemisphereLight('#C9E6FF', '#2E6A3A', 1.15);
+    // Sky/grass bounce hemisphere light (bright warm fill so players pop crisply)
+    const hemi = new THREE.HemisphereLight('#D4EBFF', '#3A7C48', 1.32);
     this.scene.add(hemi);
 
-    // Subtle warm rim fill from east end so players pop crisply against the turf
-    const rim = new THREE.DirectionalLight('#FFE5B8', 0.55);
-    rim.position.set(48, 26, -32);
+    // Warm golden rim fill from east end
+    const rim = new THREE.DirectionalLight('#FFE4AE', 0.72);
+    rim.position.set(48, 28, -32);
     this.scene.add(rim);
   }
 
   _buildBall() {
     const tex = createTelstarTexture();
-    const geo = new THREE.SphereGeometry(PITCH.ballRadius, 24, 18);
+    const geo = new THREE.SphereGeometry(PITCH.ballRadius * 1.22, 24, 18);
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.42,
+      roughness: 0.36,
       metalness: 0.04,
     });
     this.ballMesh = new THREE.Mesh(geo, mat);
@@ -218,7 +218,7 @@ export class BroadcastRenderer3D {
     for (let i = 0; i < n; i++) {
       const pt = trail[i];
       const t = i / (n - 1);
-      const halfW = 0.08 + t * 0.34;
+      const halfW = 0.12 + t * 0.46;
       // Ribbon vertical/tilted spread so it reads boldly from broadcast camera
       positions[i * 6 + 0] = pt.x;
       positions[i * 6 + 1] = pt.y + halfW * 0.65;
@@ -472,8 +472,8 @@ export class BroadcastRenderer3D {
     } else {
       const followX = Math.max(-5.5, Math.min(5.5, b.x * 0.16));
       const followZ = Math.max(-2.5, Math.min(2.5, b.z * 0.1));
-      const desiredPos = new THREE.Vector3(followX, 31.8, 70.5 + followZ * 0.4);
-      const desiredTarget = new THREE.Vector3(followX * 0.55, 0.9, -5.8 + followZ * 0.45);
+      const desiredPos = new THREE.Vector3(followX, 29.8, 67.2 + followZ * 0.4);
+      const desiredTarget = new THREE.Vector3(followX * 0.55, 0.8, -3.5 + followZ * 0.45);
       this.camPos.lerp(desiredPos, Math.min(1, dt * 3.5));
       this.camTarget.lerp(desiredTarget, Math.min(1, dt * 4.0));
       this.camera.position.copy(this.camPos);

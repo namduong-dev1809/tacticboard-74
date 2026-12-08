@@ -24,14 +24,15 @@ export class InputController {
           this.shotCharge = 0.18;
         }
         if (code === 'KeyE') this.callbacks.onCyclePress?.();
+        if (code === 'KeyT') this.callbacks.onToggleTactics?.();
         if (code === 'KeyQ') this.callbacks.onSwitchPlayer?.();
         if (code === 'KeyR') this.callbacks.onRestart?.();
         if (code === 'KeyM') this.callbacks.onToggleMute?.();
         if (code === 'Enter') this.callbacks.onConfirm?.();
-        if (code === 'Digit1') this.callbacks.onSelectClub?.(0);
-        if (code === 'Digit2') this.callbacks.onSelectClub?.(1);
-        if (code === 'Digit3') this.callbacks.onSelectClub?.(2);
-        if (code === 'Digit4') this.callbacks.onSelectClub?.(3);
+        if (code === 'Digit1') this.callbacks.onDigit?.(0);
+        if (code === 'Digit2') this.callbacks.onDigit?.(1);
+        if (code === 'Digit3') this.callbacks.onDigit?.(2);
+        if (code === 'Digit4') this.callbacks.onDigit?.(3);
       }
     };
 

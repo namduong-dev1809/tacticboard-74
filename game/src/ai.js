@@ -1,6 +1,7 @@
 // 7v7 tactical AI: dynamic formation spacing, off-ball channel runs, 3 press modes (LOW/MID/HIGH),
 // stamina-aware sprinting, and diving goalkeeper anticipation.
-import { FORMATION_7V7, PITCH, PRESS_MODES } from './config.js';
+import { PITCH, PRESS_MODES } from './config.js';
+import { getFormationCoords } from './tactics.js';
 
 export function findBestPassTarget(world, passer, aimX = 0, aimZ = 0) {
   const mates = world.players.filter((p) => p.team === passer.team && p.id !== passer.id);
@@ -72,7 +73,8 @@ export function updateTeamAI(world, dt, teamIndex, isHumanTeam, pressModeIndex, 
       continue;
     }
 
-    const base = FORMATION_7V7[p.slotIndex];
+    const formation = getFormationCoords(teamIndex === 0 ? (world.formationIndex || 0) : 0);
+    const base = formation[p.slotIndex];
     const baseX = base.x * attackDir;
     const baseZ = base.z * (teamIndex === 0 ? 1 : -1);
 

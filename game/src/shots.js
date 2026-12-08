@@ -1,4 +1,4 @@
-// Deterministic 4-shot broadcast storyboard staging for ?shot=cover|goal|tactics|fulltime&seed=1.
+// Deterministic 4-shot broadcast storyboard staging with dynamic camera variety for ?shot=cover|goal|tactics|fulltime&seed=1.
 import * as THREE from '../vendor/three.module.min.js';
 import { PITCH } from './config.js';
 
@@ -30,23 +30,26 @@ export function stageShotScene(shotName, world, renderer) {
   world.homeClubIndex = 0; // ORANJE '74
   world.awayClubIndex = 1; // AZURRI '74
   world.pressModeIndex = 2; // HIGH PRESS
+  world.formationIndex = 0; // 2-3-1 TOTAL PRESS
+  world.showTacticsOverlay = false;
   world.timeSec = 12.4;
   world.ball.ownerId = null;
   world.passLanePreview = null;
 
-  // Closer wide broadcast camera (~8% zoom): BOTH 3D goals, benches & skyline lamp banks framed cleanly
+  // Golden-hour broadcast camera: BOTH 3D goals & diving keepers framed 100% cleanly inside viewport
   renderer.cameraOverride = {
-    pos: new THREE.Vector3(0, 31.8, 70.5),
-    target: new THREE.Vector3(0, 0.9, -5.8),
+    pos: new THREE.Vector3(0, 29.8, 67.2),
+    target: new THREE.Vector3(0, 0.8, -3.5),
   };
 
   if (shotName === 'cover') {
-    // 1-cover.jpg: Peak climax — Telstar ball high in mid-air on curved chalk ribbon,
-    // diving keeper, CHAIN x2 assist lane, golden HIGH PRESS ring, BOTH goals visible.
+    // 1-cover.jpg: Peak climax — Telstar ball high in mid-air on golden-ivory curved ribbon,
+    // diving keeper mid-flight, CHAIN x2 assist lane, golden HIGH PRESS rings, BOTH goals visible.
     world.phase = 'play';
     world.score = [2, 1];
     world.matchSeconds = 74 * 60 + 18;
     world.controlledPlayerId = 6; // #9 VAN DER KERK
+    world.telemetry.setCommentary(74, '#9 VAN DER KERK bends a rising curler off a CHAIN ×2!');
 
     placeTeam(world, 0, [
       { x: -31.2, z: 0.4, facing: Math.PI / 2, stamina: 0.96 },
@@ -55,37 +58,35 @@ export function stageShotScene(shotName, world, renderer) {
       { x: -2.0, z: -4.2, vx: 8, vz: 2, facing: 1.35, stamina: 0.71 },
       { x: 6.5, z: -12.2, vx: 7, vz: 4, facing: 1.15, stamina: 0.64 },
       { x: 11.5, z: 10.6, vx: 9, vz: -3, facing: 1.85, stamina: 0.56 },
-      { x: 17.8, z: 3.4, vx: 6, vz: -2, facing: 1.82, stamina: 0.68, kickTimer: 0.14 }, // #9 striking curled shot!
+      { x: 17.5, z: 3.4, vx: 6, vz: -2, facing: 1.82, stamina: 0.68, kickTimer: 0.14 }, // #9 striking curled shot!
     ]);
 
     placeTeam(world, 1, [
-      { x: 32.4, z: -0.9, facing: -Math.PI / 2, stamina: 0.9, diveTimer: 0.36, diveProgress: 0.46, diveDir: -1 }, // Diving horizontally toward top corner!
+      { x: 32.2, z: -0.9, facing: -Math.PI / 2, stamina: 0.9, diveTimer: 0.36, diveProgress: 0.46, diveDir: -1 },
       { x: 24.5, z: -7.6, vx: -7, vz: 2, facing: -1.3, stamina: 0.62 },
-      { x: 20.6, z: 4.8, vx: -8, vz: -1, facing: -1.6, stamina: 0.48, isPressing: true }, // Golden HIGH PRESS ring!
+      { x: 20.4, z: 4.8, vx: -8, vz: -1, facing: -1.6, stamina: 0.48, isPressing: true },
       { x: 11.2, z: -2.5, vx: -7, vz: 1, facing: -1.45, stamina: 0.54, isPressing: true },
       { x: 2.5, z: 7.4, vx: -5, vz: -2, facing: -1.9, stamina: 0.72 },
       { x: -4.5, z: -8.6, vx: -4, vz: 1, facing: -1.4, stamina: 0.8 },
       { x: -14.8, z: 1.6, vx: -2, vz: 0, facing: -1.5, stamina: 0.88 },
     ]);
 
-    // CHAIN x2 chalk assist buildup leading to #9
     world.passChain = {
       team: 0,
       count: 2,
       segments: [
         { x1: -2.0, z1: -4.2, x2: 6.5, z2: -12.2, age: 0.8 },
-        { x1: 6.5, z1: -12.2, x2: 17.8, z2: 3.4, age: 0.3 },
+        { x1: 6.5, z1: -12.2, x2: 17.5, z2: 3.4, age: 0.3 },
       ],
     };
 
-    // High airborne rising curved Telstar ball clearly separated from ground shadow!
     const trail = [];
     const steps = 22;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const x = 18.2 + t * 9.6;
-      const y = 0.72 + Math.sin(t * Math.PI * 0.68) * 3.85;
-      const z = 3.2 - t * 4.4 - Math.sin(t * Math.PI) * 2.15; // sweeping Magnus curve!
+      const x = 18.0 + t * 9.8;
+      const y = 0.76 + Math.sin(t * Math.PI * 0.68) * 4.1;
+      const z = 3.2 - t * 4.5 - Math.sin(t * Math.PI) * 2.25;
       trail.push({ x, y, z, age: (1 - t) * 0.45 });
     }
     const tip = trail[trail.length - 1];
@@ -104,8 +105,13 @@ export function stageShotScene(shotName, world, renderer) {
   }
 
   if (shotName === 'goal') {
-    // 2-goal.jpg: Ball bulging right 3D net, keeper sprawled, #9 & teammates celebrating,
-    // 2,600+ fans jumping with scarves + 460 3D confetti quads bursting across stadium!
+    // 2-goal.jpg: Dramatic zoomed-in Action Goal Camera framing the bulging 3D net,
+    // sprawled keeper, leaping #9 striker, erupting crowd & lower-third GOAL! graphic!
+    renderer.cameraOverride = {
+      pos: new THREE.Vector3(11.5, 13.5, 34.5),
+      target: new THREE.Vector3(28.5, 2.5, -2.5),
+    };
+
     world.phase = 'goal';
     world.score = [3, 1];
     world.matchSeconds = 75 * 60 + 2;
@@ -122,37 +128,35 @@ export function stageShotScene(shotName, world, renderer) {
       { x: -30.5, z: 0.0, facing: Math.PI / 2, stamina: 0.96, celebrating: true },
       { x: -7.5, z: -10.5, facing: 1.5, stamina: 0.76, celebrating: true },
       { x: -6.0, z: 9.8, facing: 1.6, stamina: 0.8, celebrating: true },
-      { x: 4.5, z: -3.2, facing: 1.4, stamina: 0.69, celebrating: true },
-      { x: 14.5, z: -8.6, facing: 1.2, stamina: 0.64, celebrating: true },
-      { x: 19.5, z: 7.4, facing: 2.0, stamina: 0.58, celebrating: true },
-      { x: 24.8, z: 1.2, facing: 2.55, stamina: 0.62, celebrating: true }, // #9 leaping toward crowd!
+      { x: 10.5, z: -3.2, facing: 1.4, stamina: 0.69, celebrating: true },
+      { x: 18.5, z: -8.2, facing: 1.2, stamina: 0.64, celebrating: true },
+      { x: 21.5, z: 6.4, facing: 2.1, stamina: 0.58, celebrating: true },
+      { x: 24.4, z: 1.4, facing: 2.65, stamina: 0.62, celebrating: true }, // #9 leaping in foreground!
     ]);
 
     placeTeam(world, 1, [
-      { x: 33.1, z: -1.4, facing: -Math.PI / 2, stamina: 0.85, sprawled: true }, // Keeper sprawled on turf
-      { x: 27.2, z: -6.8, facing: 1.4, stamina: 0.58 },
-      { x: 25.4, z: 5.2, facing: 1.6, stamina: 0.45 },
-      { x: 15.2, z: -1.8, facing: 1.5, stamina: 0.54 },
+      { x: 33.1, z: -1.4, facing: -Math.PI / 2, stamina: 0.85, sprawled: true },
+      { x: 27.6, z: -6.8, facing: 1.4, stamina: 0.58, dejected: true },
+      { x: 25.8, z: 5.8, facing: 1.6, stamina: 0.45, dejected: true },
+      { x: 16.2, z: -1.8, facing: 1.5, stamina: 0.54, dejected: true },
       { x: 5.0, z: 6.2, facing: 1.5, stamina: 0.7 },
       { x: -2.0, z: -7.5, facing: 1.5, stamina: 0.78 },
       { x: -12.0, z: 1.2, facing: 1.5, stamina: 0.86 },
     ]);
 
-    // Ball lodged deep inside bulging right net!
     world.ball.x = PITCH.halfL + PITCH.goalDepth - 0.55;
-    world.ball.y = 1.95;
+    world.ball.y = 2.05;
     world.ball.z = -1.65;
     world.ball.isShot = false;
     world.ball.trail = [
-      { x: 25.4, y: 2.8, z: 1.2, age: 0.5 },
-      { x: 29.8, y: 2.5, z: -0.4, age: 0.3 },
-      { x: 33.8, y: 2.15, z: -1.35, age: 0.15 },
+      { x: 24.8, y: 2.9, z: 1.2, age: 0.5 },
+      { x: 29.6, y: 2.6, z: -0.4, age: 0.3 },
+      { x: 33.8, y: 2.25, z: -1.35, age: 0.15 },
       { x: world.ball.x, y: world.ball.y, z: world.ball.z, age: 0.0 },
     ];
     world.passChain = { team: 0, count: 0, segments: [] };
 
-    // Deform right net dramatically & burst crowd + 3D confetti deterministically
-    renderer.stadium.triggerGoalNetBulge(1, 1.95, -1.65, 1.85);
+    renderer.stadium.triggerGoalNetBulge(1, 2.05, -1.65, 2.05);
     renderer.stadium.update(0.05, world.timeSec);
     renderer.stadium.setDeterministicCelebration(world.timeSec, 1);
 
@@ -160,29 +164,36 @@ export function stageShotScene(shotName, world, renderer) {
   }
 
   if (shotName === 'tactics') {
-    // 3-tactics.jpg: Full 3D pitch showing 3-pass CHAIN x3 chalk buildup web,
-    // wide wing pass-lane arrow, 2 defenders triggering golden HIGH PRESS rings, stamina rings, both goals.
+    // 3-tactics.jpg: High tactical broadcast angle + floating 1974 Editorial Tactical Slate on right,
+    // showing 3-pass CHAIN x3 web, diagonal wing switch arrow, 2 HIGH PRESS trap rings, and stamina arcs.
+    renderer.cameraOverride = {
+      pos: new THREE.Vector3(-1.5, 31.4, 67.8),
+      target: new THREE.Vector3(2.0, 0.7, -3.2),
+    };
+
     world.phase = 'play';
+    world.showTacticsOverlay = true;
     world.score = [1, 1];
     world.matchSeconds = 58 * 60 + 42;
-    world.controlledPlayerId = 4; // #14 VAN HOUT on left half-space
+    world.controlledPlayerId = 4; // #14 VAN HOUT
+    world.telemetry.setCommentary(58, 'CHAIN ×3! #14 VAN HOUT spots #7 REP wide on the right flank!');
 
     placeTeam(world, 0, [
       { x: -31.0, z: 0.0, facing: Math.PI / 2, stamina: 0.97 },
       { x: -17.5, z: -11.4, vx: 4, vz: -1, facing: 1.35, stamina: 0.86 },
       { x: -14.2, z: 10.8, vx: 5, vz: 0, facing: 1.55, stamina: 0.88 },
       { x: -3.5, z: 3.4, vx: 6, vz: -2, facing: 1.2, stamina: 0.72 },
-      { x: 4.8, z: -5.8, vx: 5, vz: 2, facing: 1.95, stamina: 0.79 },   // Ball carrier (#14)
-      { x: 16.5, z: 12.6, vx: 9, vz: -1, facing: 1.65, stamina: 0.52 }, // Wide right wing target (#7 REP)
-      { x: 19.2, z: -2.4, vx: 7, vz: 1, facing: 1.45, stamina: 0.44 },  // #9 pinning center backs
+      { x: 4.8, z: -5.8, vx: 5, vz: 2, facing: 1.95, stamina: 0.79 },
+      { x: 16.5, z: 12.6, vx: 9, vz: -1, facing: 1.65, stamina: 0.52 },
+      { x: 19.2, z: -2.4, vx: 7, vz: 1, facing: 1.45, stamina: 0.44 },
     ]);
 
     placeTeam(world, 1, [
       { x: 31.4, z: -0.4, facing: -Math.PI / 2, stamina: 0.94 },
       { x: 21.8, z: -7.2, vx: -5, vz: 1, facing: -1.4, stamina: 0.68 },
       { x: 20.5, z: 6.4, vx: -6, vz: 2, facing: -1.8, stamina: 0.61 },
-      { x: 9.8, z: -7.8, vx: -8, vz: 2, facing: -1.25, stamina: 0.46, isPressing: true },  // Pressing #1
-      { x: 8.6, z: -1.6, vx: -8, vz: -3, facing: -2.0, stamina: 0.32, isPressing: true },  // Pressing #2
+      { x: 9.8, z: -7.8, vx: -8, vz: 2, facing: -1.25, stamina: 0.46, isPressing: true },
+      { x: 8.6, z: -1.6, vx: -8, vz: -3, facing: -2.0, stamina: 0.32, isPressing: true },
       { x: -2.2, z: -11.0, vx: -5, vz: 2, facing: -1.3, stamina: 0.74 },
       { x: -10.5, z: 4.2, vx: -4, vz: -1, facing: -1.65, stamina: 0.82 },
     ]);
@@ -193,7 +204,6 @@ export function stageShotScene(shotName, world, renderer) {
     world.ball.ownerId = 4;
     world.ball.trail = [];
 
-    // 3-pass CHAIN x3 chalk buildup web across the pitch
     world.passChain = {
       team: 0,
       count: 3,
@@ -204,7 +214,6 @@ export function stageShotScene(shotName, world, renderer) {
       ],
     };
 
-    // Bold diagonal chalk pass-lane arrow switching play to wide right wing #7 REP
     world.passLanePreview = {
       fromX: 4.8,
       fromZ: -5.8,
@@ -217,8 +226,8 @@ export function stageShotScene(shotName, world, renderer) {
   }
 
   if (shotName === 'fulltime') {
-    // 4-fulltime.jpg: Clean floating 1974 Matchday Programme Full-Time card over sunlit stadium
-    // with players applauding the crowd.
+    // 4-fulltime.jpg: 42-0 Matchday Programme Chronicle (S-Grade, 0'-90' momentum SVG, 2D shot map,
+    // 6-row telemetry, scorers, illustrated Match Feats) over celebratory sunlit 3D stadium!
     world.phase = 'fulltime';
     world.score = [3, 1];
     world.matchSeconds = 5400;
@@ -232,11 +241,27 @@ export function stageShotScene(shotName, world, renderer) {
     world.scorers = [
       { team: 0, num: 14, name: 'VAN HOUT', minute: 22, chain: 3 },
       { team: 1, num: 11, name: 'RIVA', minute: 41, chain: 1 },
-      { team: 0, num: 7, name: 'REP', minute: 63, chain: 2 },
+      { team: 0, num: 7, name: 'REP', minute: 63, chain: 4 },
       { team: 0, num: 9, name: 'VAN DER KERK', minute: 75, chain: 2 },
     ];
 
-    // Winning team (ORA) celebrates with raised arms; losing team (AZU) dejected hands-on-hips
+    world.telemetry.reset();
+    world.telemetry.pressSteals = [5, 2];
+    world.telemetry.xg = [2.42, 1.08];
+    world.telemetry.momentumBins = [1.2, 2.1, 1.4, 3.8, 4.2, 0.8, -1.5, -2.2, -3.6, 1.4, 2.5, 3.1, 4.5, 2.2, 4.8, 3.4, 1.8, 2.6];
+    world.telemetry.shots = [
+      { team: 0, x: 18, z: -5, minute: 12, onTarget: true, goal: false, chain: 2, xg: 0.24 },
+      { team: 0, x: 21, z: -2, minute: 22, onTarget: true, goal: true, chain: 3, xg: 0.42, scorer: 'VAN HOUT' },
+      { team: 0, x: 14, z: 8, minute: 31, onTarget: false, goal: false, chain: 1, xg: 0.14 },
+      { team: 1, x: -20, z: 4, minute: 41, onTarget: true, goal: true, chain: 1, xg: 0.36, scorer: 'RIVA' },
+      { team: 1, x: -16, z: -7, minute: 49, onTarget: true, goal: false, chain: 1, xg: 0.19 },
+      { team: 0, x: 24, z: 6, minute: 63, onTarget: true, goal: true, chain: 4, xg: 0.51, scorer: 'REP' },
+      { team: 0, x: 16, z: -9, minute: 69, onTarget: true, goal: false, chain: 2, xg: 0.21 },
+      { team: 0, x: 17.5, z: 3.4, minute: 75, onTarget: true, goal: true, chain: 2, xg: 0.38, scorer: 'VAN DER KERK' },
+      { team: 1, x: -18, z: 9, minute: 82, onTarget: false, goal: false, chain: 1, xg: 0.12 },
+      { team: 0, x: 22, z: -4, minute: 87, onTarget: true, goal: false, chain: 3, xg: 0.31 },
+    ];
+
     placeTeam(world, 0, [
       { x: -24, z: -2, facing: Math.PI, stamina: 0.8, celebrating: true },
       { x: -19, z: -9, facing: Math.PI, stamina: 0.72, celebrating: true },

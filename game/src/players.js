@@ -3,8 +3,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createJerseyTexture } from './textures.js';
 
-const SKIN_TONES = ['#F2C9A8', '#E5B48F', '#D49E76', '#B9805A', '#F4D1B3', '#C99068', '#E9BC98'];
-const HAIR_TONES = ['#2A2018', '#4A3422', '#1C1A18', '#6B4828', '#8F6B36', '#2E2620', '#3E2B1C'];
+const SKIN_TONES = ['#F5CFAF', '#E9BA94', '#D9A37A', '#C38860', '#F7D7BA', '#D2986F', '#EEBE9B'];
+const HAIR_TONES = ['#D8AD5C', '#7A4E28', '#3D2B1F', '#B68342', '#5C3A21', '#E3C06E', '#4B3322'];
 
 function createDashedRing(innerR, outerR, segments, color) {
   const group = new THREE.Group();
@@ -31,7 +31,7 @@ export class PlayerRig3D {
     this.data = playerData;
     this.root = new THREE.Group();
     this.bodyGroup = new THREE.Group();
-    this.bodyGroup.scale.set(1.18, 1.18, 1.18);
+    this.bodyGroup.scale.set(1.28, 1.28, 1.28);
     this.root.add(this.bodyGroup);
 
     const isGK = playerData.role === 'GK';
@@ -67,10 +67,10 @@ export class PlayerRig3D {
     contactShadow.position.y = 0.025;
     this.root.add(contactShadow);
 
-    // 1. Torso (hero stylized broadcast proportions: ~2.65 units total height)
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.39, 0.94, 14), jerseyMat);
+    // 1. Torso (hero stylized broadcast proportions)
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.39, 0.96, 14), jerseyMat);
     torso.position.y = 1.62;
-    torso.scale.set(1.08, 1.0, 0.76);
+    torso.scale.set(1.14, 1.0, 0.78);
     torso.castShadow = true;
     this.bodyGroup.add(torso);
     this.torso = torso;

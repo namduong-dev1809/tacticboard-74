@@ -26,6 +26,14 @@ const hud = new EditorialHUD(world, {
     world.startMatch();
     hud.update(0);
   },
+  onSelectFormation: (idx) => {
+    world.setFormation(idx);
+    hud.update(input.shotCharge);
+  },
+  onCyclePress: () => {
+    world.cyclePressMode();
+    hud.update(input.shotCharge);
+  },
 });
 
 const input = new InputController(canvas, {
@@ -33,14 +41,16 @@ const input = new InputController(canvas, {
   onPassOrTackle: () => world.handleHumanPassOrTackle(input.getMoveVector()),
   onReleaseShot: (power) => world.handleHumanShot(power, input.getMoveVector()),
   onCyclePress: () => world.cyclePressMode(),
+  onToggleTactics: () => world.toggleTacticsOverlay(),
   onSwitchPlayer: () => world.switchToNearestPlayer(),
   onRestart: () => world.startMatch(),
   onToggleMute: () => audio.toggleMute(),
   onConfirm: () => {
     if (world.phase === 'title' || world.phase === 'fulltime') world.startMatch();
   },
-  onSelectClub: (idx) => {
+  onDigit: (idx) => {
     if (world.phase === 'title') world.selectClub(idx);
+    else if (idx < 3) world.setFormation(idx);
   },
 });
 

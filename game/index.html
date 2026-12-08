@@ -147,19 +147,19 @@
     border: 1px solid var(--ink);
   }
 
-  /* Non-dimming celebratory GOAL banner */
+  /* Non-dimming celebratory GOAL lower-third broadcast graphic */
   .goal-banner {
     position: absolute;
-    top: 72px;
+    bottom: 58px;
     left: 50%;
     transform: translateX(-50%);
     display: none;
     flex-direction: column;
     align-items: center;
-    background: var(--paper);
+    background: rgba(246, 241, 231, 0.97);
     border: 3px solid var(--ink);
-    box-shadow: 0 7px 0 rgba(24, 34, 27, 0.36), 0 18px 34px rgba(0, 0, 0, 0.22);
-    padding: 10px 28px 11px;
+    box-shadow: 0 6px 0 rgba(24, 34, 27, 0.36), 0 18px 34px rgba(0, 0, 0, 0.24);
+    padding: 9px 28px 10px;
     border-radius: 3px;
     text-align: center;
   }
@@ -173,7 +173,7 @@
   }
   .goal-title {
     font-family: "Georgia", serif;
-    font-size: 28px;
+    font-size: 27px;
     font-weight: 900;
     letter-spacing: 0.04em;
     color: var(--ink);
@@ -186,6 +186,142 @@
     letter-spacing: 0.08em;
     color: var(--ink-soft);
     margin-top: 3px;
+  }
+
+  /* Live 1974 editorial broadcast commentary ticker (bottom-left above controls) */
+  .commentary-pill {
+    position: absolute;
+    bottom: 52px;
+    left: 16px;
+    max-width: 520px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(246, 241, 231, 0.95);
+    border: 2px solid var(--ink);
+    box-shadow: 0 3px 0 rgba(24, 34, 27, 0.28);
+    padding: 5px 12px;
+    border-radius: 3px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .commentary-pill.visible { display: inline-flex; }
+  .comm-min {
+    background: var(--oranje);
+    color: #FFFDF8;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 10.5px;
+    font-weight: 900;
+    border: 1px solid var(--ink);
+    flex-shrink: 0;
+  }
+
+  /* Floating right-side 1974 Editorial Tactical Slate (toggled via T key / shown in Shot 3) */
+  .tactics-slate {
+    position: absolute;
+    top: 74px;
+    right: 16px;
+    width: 266px;
+    background: rgba(246, 241, 231, 0.96);
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 6px 0 rgba(24, 34, 27, 0.3), 0 14px 28px rgba(0, 0, 0, 0.2);
+    border-radius: 3px;
+    padding: 11px 13px 12px;
+    pointer-events: auto;
+    display: none;
+  }
+  .tactics-slate.visible { display: block; }
+  .ts-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+  .ts-title {
+    font-family: "Georgia", serif;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+  }
+  .ts-tag {
+    font-size: 9.5px;
+    font-weight: 900;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 2px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.08em;
+  }
+  .ts-label {
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    margin: 7px 0 4px;
+    text-transform: uppercase;
+  }
+  .ts-form-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ts-form-btn {
+    appearance: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 5px 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    background: var(--paper-warm);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: left;
+  }
+  .ts-form-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 2px 0 var(--oranje);
+  }
+  .ts-bonus-box {
+    margin-top: 8px;
+    padding: 6px 8px;
+    background: #FFF9E6;
+    border: 1.5px solid var(--ink);
+    border-left: 4px solid var(--oranje);
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+  .ts-meter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    margin-top: 4px;
+  }
+  .ts-meter-bar {
+    flex: 1;
+    height: 8px;
+    background: #DDD5C4;
+    border: 1.5px solid var(--ink);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .ts-meter-fill {
+    display: block;
+    height: 100%;
   }
 
   /* Slim bottom control & shot-power strip */
@@ -348,18 +484,48 @@
   .primary-btn:hover { filter: brightness(1.06); }
   .primary-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 
-  /* Full-Time Matchday Programme Card */
+  /* Full-Time 42-0 Matchday Programme Chronicle Card (2-column telemetry + grade + medals) */
   .ft-card {
-    width: min(540px, 90vw);
-    padding: 18px 22px 16px;
+    width: min(760px, 94vw);
+    padding: 16px 20px 15px;
+  }
+  .ft-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .ft-grade-seal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--oranje);
+    color: #FFFDF8;
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 3px 0 var(--ink);
+    padding: 4px 11px;
+    border-radius: 3px;
+  }
+  .ft-grade-letter {
+    font-family: "Georgia", serif;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .ft-grade-meta {
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
   }
   .ft-scoreline {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 16px;
-    padding: 10px 12px;
-    margin: 8px 0 12px;
+    padding: 8px 12px;
+    margin: 6px 0 10px;
     background: var(--ink);
     color: var(--paper);
     border-radius: 3px;
@@ -379,30 +545,82 @@
     padding: 0 10px;
     color: #F4C95D;
   }
-  .ft-stats {
+  .ft-body-grid {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 6px 12px;
-    font-size: 12.5px;
-    font-weight: 800;
-    padding: 8px 10px;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .ft-panel {
     background: var(--paper-warm);
     border: 1.5px solid var(--ink);
     border-radius: 2px;
-    margin-bottom: 10px;
+    padding: 8px 10px;
+  }
+  .ft-panel-label {
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+  .ft-svg-wrap {
+    width: 100%;
+    background: #FFFDF8;
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 7px;
+  }
+  .ft-stats {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 7px 10px;
+    background: var(--paper-warm);
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    margin-bottom: 8px;
   }
   .ft-stat-l { text-align: right; font-variant-numeric: tabular-nums; }
-  .ft-stat-c { text-align: center; font-size: 10.5px; letter-spacing: 0.08em; color: var(--ink-soft); }
+  .ft-stat-c { text-align: center; font-size: 10px; letter-spacing: 0.08em; color: var(--ink-soft); }
   .ft-stat-r { text-align: left; font-variant-numeric: tabular-nums; }
   .ft-scorers {
-    font-size: 11.5px;
+    font-size: 10.2px;
     font-weight: 700;
     color: var(--ink);
-    line-height: 1.45;
-    padding: 7px 10px;
+    line-height: 1.5;
+    padding: 6px 8px;
     border-left: 3px solid var(--oranje);
     background: #FFFDF8;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ft-feats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .ft-feat-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    background: #FFF9E6;
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+  }
+  .ft-feat-icon {
+    color: var(--oranje);
+    font-size: 12px;
   }
   .shootout-pill {
     position: absolute;
@@ -467,29 +685,74 @@
     <div class="goal-sub" id="goal-sub">ORA 3 - 1 AZU · ASSISTED ON CHAIN x2</div>
   </div>
 
+  <div class="commentary-pill" id="commentary-pill">
+    <span class="comm-min" id="comm-min">74'</span>
+    <span id="comm-text">VAN DER KERK bends a rising curler off a CHAIN x2!</span>
+  </div>
+
+  <div class="tactics-slate" id="tactics-slate">
+    <div class="ts-head">
+      <span class="ts-title">TACTICBOARD</span>
+      <span class="ts-tag">LIVE [T]</span>
+    </div>
+    <div class="ts-label">FORMATION [1 / 2 / 3]</div>
+    <div class="ts-form-list" id="ts-form-list"></div>
+    <div class="ts-bonus-box" id="ts-bonus-box">CHAIN ×3 → +24% SHOT CURVE</div>
+    <div class="ts-label">SQUAD STAMINA &amp; PRESS TRAP</div>
+    <div class="ts-meter-row">
+      <span id="ts-home-code">ORA</span>
+      <span class="ts-meter-bar"><span class="ts-meter-fill" id="ts-home-stam" style="width:74%;background:#E04A2B"></span></span>
+      <span id="ts-home-pct">74%</span>
+    </div>
+    <div class="ts-meter-row">
+      <span id="ts-away-code">AZU</span>
+      <span class="ts-meter-bar"><span class="ts-meter-fill" id="ts-away-stam" style="width:65%;background:#1D4E89"></span></span>
+      <span id="ts-away-pct">65%</span>
+    </div>
+  </div>
+
   <div class="overlay-card" id="title-card">
     <div class="card-kicker">MUNICH '74 MATCHDAY BROADCAST</div>
     <h1 class="card-title">TACTICBOARD '74</h1>
-    <p class="card-sub">7v7 Sunlit Total Football · Chalk Pass Lanes · Rising Curved Shots · Live Press</p>
+    <p class="card-sub">7v7 Sunlit Total Football · 3 Formations · Chalk Pass Lanes · Rising Curved Shots · Live Press</p>
     <div class="club-grid" id="club-grid"></div>
     <button class="primary-btn" id="kickoff-btn" type="button">KICK OFF CUP FINAL</button>
   </div>
 
   <div class="overlay-card ft-card" id="fulltime-card">
-    <div class="card-kicker" id="ft-kicker">1974 MATCHDAY PROGRAMME · FULL TIME · 90:00</div>
+    <div class="ft-top-row">
+      <div>
+        <div class="card-kicker" id="ft-kicker" style="text-align:left">1974 MATCHDAY PROGRAMME · FULL TIME · 90:00</div>
+      </div>
+      <div class="ft-grade-seal">
+        <span class="ft-grade-letter" id="ft-grade">S</span>
+        <span class="ft-grade-meta"><span id="ft-verdict">TOTAL FOOTBALL<br>MASTERCLASS</span></span>
+      </div>
+    </div>
     <div class="ft-scoreline">
       <span class="ft-team"><span class="sb-swatch" id="ft-home-swatch"></span><span id="ft-home-name">ORANJE '74</span></span>
       <span class="ft-nums" id="ft-score">3 - 1</span>
       <span class="ft-team"><span id="ft-away-name">AZURRI '74</span><span class="sb-swatch" id="ft-away-swatch"></span></span>
     </div>
-    <div class="ft-stats" id="ft-stats"></div>
-    <div class="ft-scorers" id="ft-scorers"></div>
+    <div class="ft-body-grid">
+      <div class="ft-panel">
+        <div class="ft-panel-label">MATCH MOMENTUM (0' – 90')</div>
+        <div class="ft-svg-wrap" id="ft-momentum-svg"></div>
+        <div class="ft-panel-label">SHOT MAP &amp; GOALS (★ = GOAL)</div>
+        <div class="ft-svg-wrap" id="ft-shotmap-svg" style="margin-bottom:0"></div>
+      </div>
+      <div>
+        <div class="ft-stats" id="ft-stats"></div>
+        <div class="ft-scorers" id="ft-scorers"></div>
+        <div class="ft-feats" id="ft-feats"></div>
+      </div>
+    </div>
     <button class="primary-btn" id="play-again-btn" type="button">PLAY AGAIN</button>
   </div>
 
   <div class="bottom-strip" id="bottom-strip">
     <span class="controls-hint">
-      <kbd>WASD</kbd> Move · <kbd>Space</kbd>/<kbd>LMB</kbd> Pass · Hold <kbd>Shift</kbd>/<kbd>RMB</kbd> Curve Shot · <kbd>E</kbd> Press · <kbd>Q</kbd> Switch · <kbd>M</kbd> Audio
+      <kbd>WASD</kbd> Move · <kbd>Space</kbd>/<kbd>LMB</kbd> Pass · Hold <kbd>Shift</kbd>/<kbd>RMB</kbd> Curve Shot · <kbd>E</kbd> Press · <kbd>1-3</kbd> Shape · <kbd>T</kbd> Tactics · <kbd>Q</kbd> Switch
     </span>
     <span class="power-wrap">
       <span class="power-label">SHOT</span>

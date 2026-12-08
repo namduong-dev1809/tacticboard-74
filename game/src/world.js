@@ -3,6 +3,8 @@
 import { CLUBS, FORMATION_7V7, MATCH, PITCH, PRESS_MODES, createRng } from './config.js';
 import { createBallState, kickBall, stepBallPhysics } from './physics.js';
 import { findBestPassTarget, updateTeamAI } from './ai.js';
+import { FORMATIONS, getChainBonus } from './tactics.js';
+import { MatchTelemetry } from './telemetry.js';
 
 export class MatchWorld {
   constructor(seed = 1, audio = null) {
@@ -14,6 +16,9 @@ export class MatchWorld {
     this.awayClubIndex = 1; // AZURRI '74
     this.pressModeIndex = 1; // MID PRESS
     this.awayPressIndex = 1;
+    this.formationIndex = 0; // 2-3-1 TOTAL PRESS
+    this.showTacticsOverlay = false;
+    this.telemetry = new MatchTelemetry();
 
     this.phase = 'title'; // 'title' | 'kickoff' | 'play' | 'goal' | 'restart' | 'shootout' | 'fulltime'
     this.half = 1;
@@ -66,6 +71,22 @@ export class MatchWorld {
     return PRESS_MODES[this.pressModeIndex];
   }
 
+  get formation() {
+    return FORMATIONS[this.formationIndex % FORMATIONS.length];
+  }
+
+  setFormation(index) {
+    if (index < 0 || index >= FORMATIONS.length) return;
+    this.formationIndex = index;
+    const min = Math.min(90, Math.floor(this.matchSeconds / 60));
+    this.telemetry.setCommentary(min, `TACTICAL SWITCH: ${this.homeClub.code} shifts to ${this.formation.code} ${this.formation.name}.`);
+  }
+
+  toggleTacticsOverlay() {
+    this.showTacticsOverlay = !this.showTacticsOverlay;
+    return this.showTacticsOverlay;
+  }
+
   getPlayer(id) {
     return this.players.find((p) => p.id === id) || null;
   }
@@ -101,6 +122,8 @@ export class MatchWorld {
     this.lastGoal = null;
     this.passChain = { team: -1, count: 0, segments: [] };
     this.shootout.active = false;
+    this.showTacticsOverlay = false;
+    this.telemetry.reset();
     this._resetPositions(0);
     this.audio?.playWhistle(false);
   }
@@ -256,18 +279,34 @@ export class MatchWorld {
     const dx = targetX - shooter.x;
     const dz = targetZ - shooter.z;
     const dist = Math.hypot(dx, dz) || 1;
-    const speed = 25 + power * 18;
-    const vy = 4.6 + power * 5.8; // true 3D rising curved shot!
-    const spinY = (shooter.z >= 0 ? -1 : 1) * (2.6 + power * 2.4) * attackDir;
+    const chainCount = this.passChain.team === shooter.team ? this.passChain.count : 0;
+    const bonus = getChainBonus(chainCount);
+    const speed = (25 + power * 18) * bonus.paceMult;
+    const vy = (4.6 + power * 5.8) * (1 + (bonus.curveMult - 1) * 0.35); // true 3D rising curved shot!
+    const spinY = (shooter.z >= 0 ? -1 : 1) * (2.6 + power * 2.4) * bonus.curveMult * attackDir;
 
     shooter.facing = Math.atan2(dx, dz);
     shooter.kickTimer = 0.34;
     shooter.stealCooldown = 0.4;
 
     this.stats.shots[shooter.team] += 1;
-    if (Math.abs(targetZ) < PITCH.goalHalfW) {
+    const onTarget = Math.abs(targetZ) < PITCH.goalHalfW;
+    if (onTarget) {
       this.stats.onTarget[shooter.team] += 1;
     }
+    const min = Math.min(90, Math.max(1, Math.ceil(this.matchSeconds / 60)));
+    this.telemetry.recordShot({
+      team: shooter.team,
+      x: shooter.x,
+      z: shooter.z,
+      minute: min,
+      onTarget,
+      goal: false,
+      chain: chainCount,
+      scorer: shooter.name,
+    });
+    const chainNote = chainCount >= 2 ? ` off a CHAIN ×${chainCount}` : '';
+    this.telemetry.setCommentary(min, `#${shooter.num} ${shooter.name} bends a rising curler${chainNote}!`);
 
     kickBall(this.ball, {
       vx: (dx / dist) * speed,
@@ -315,6 +354,8 @@ export class MatchWorld {
           this.ball.lastTouchPlayerId = p.id;
           this.ball.isShot = false;
           this.passChain = { team: p.team, count: 0, segments: [] };
+          const min = Math.min(90, Math.max(1, Math.ceil(this.matchSeconds / 60)));
+          this.telemetry.recordPressSteal(p.team, min, `#${p.num} ${p.name}`);
           this.audio?.playKick(0.45);
         }
       }
@@ -710,6 +751,8 @@ export class MatchWorld {
     };
     this.scorers.push(record);
     this.lastGoal = record;
+    this.telemetry.markLastShotGoal(team, record.name, minute);
+    this.telemetry.setCommentary(minute, `GOAL! #${record.num} ${record.name} rifles it into the top corner!`);
     this.phase = 'goal';
     this.phaseTimer = MATCH.goalCelebrationSec;
 
