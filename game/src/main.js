@@ -39,6 +39,10 @@ const hud = new EditorialHUD(world, {
     world.cyclePressMode();
     hud.update(input.shotCharge);
   },
+  onToggleProLock: () => {
+    world.toggleProLock();
+    hud.update(input.shotCharge);
+  },
 });
 
 const input = new InputController(canvas, {
@@ -47,6 +51,8 @@ const input = new InputController(canvas, {
   onReleaseShot: (power) => world.handleHumanShot(power, input.getMoveVector()),
   onCyclePress: () => world.cyclePressMode(),
   onToggleTactics: () => world.toggleTacticsOverlay(),
+  onToggleProLock: () => world.toggleProLock(),
+  onToggleProCam: () => world.toggleProCamera(),
   onSwitchPlayer: () => world.switchToNearestPlayer(),
   onRestart: () => world.startMatch(),
   onToggleMute: () => audio.toggleMute(),

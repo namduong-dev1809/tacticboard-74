@@ -6,6 +6,7 @@ import { findBestPassTarget, updateTeamAI } from './ai.js';
 import { FORMATIONS, getChainBonus } from './tactics.js';
 import { MatchTelemetry } from './telemetry.js';
 import { CupTournament } from './tournament.js';
+import { ProLockController } from './prolock.js';
 
 export class MatchWorld {
   constructor(seed = 1, audio = null) {
@@ -21,6 +22,7 @@ export class MatchWorld {
     this.formationIndex = 0; // 2-3-1 TOTAL PRESS
     this.showTacticsOverlay = false;
     this.telemetry = new MatchTelemetry();
+    this.proLock = new ProLockController();
 
     this.phase = 'title'; // 'title' | 'kickoff' | 'play' | 'goal' | 'restart' | 'shootout' | 'fulltime'
     this.half = 1;
@@ -89,6 +91,21 @@ export class MatchWorld {
     return this.showTacticsOverlay;
   }
 
+  toggleProLock() {
+    const on = this.proLock.toggle();
+    const locked = this.proLock.getLockedPlayer(this);
+    if (on && locked) this.controlledPlayerId = locked.id;
+    const min = Math.min(90, Math.floor(this.matchSeconds / 60));
+    this.telemetry.setCommentary(min, on
+      ? `PRO LOCK ON: Controlling #${locked?.num ?? 9} ${locked?.name ?? 'VAN DER KERK'} (Space = Call for Pass, C = Pro Cam).`
+      : 'TEAM 7v7 CONTROL: Auto-switching across the full Oranje XI.');
+    return on;
+  }
+
+  toggleProCamera() {
+    return this.proLock.toggleCamera();
+  }
+
   getPlayer(id) {
     return this.players.find((p) => p.id === id) || null;
   }
@@ -135,6 +152,7 @@ export class MatchWorld {
     this.shootout.active = false;
     this.showTacticsOverlay = false;
     this.telemetry.reset();
+    this.proLock.reset();
     this._resetPositions(0);
     this.audio?.playWhistle(false);
   }
@@ -273,8 +291,11 @@ export class MatchWorld {
       player: passer,
     });
 
-    if (passer.team === 0 && target.role !== 'GK') {
+    if (passer.team === 0 && target.role !== 'GK' && !this.proLock.enabled) {
       this.controlledPlayerId = target.id;
+    }
+    if (this.proLock.enabled && passer.slotIndex === this.proLock.lockedSlot && passer.team === 0) {
+      this.proLock.recordEvent('pass');
     }
     this.audio?.playKick(0.55);
   }
@@ -351,6 +372,8 @@ export class MatchWorld {
     if (this.ball.ownerId === p.id) {
       const target = findBestPassTarget(this, p, moveVec.x, moveVec.z);
       if (target) this.performPass(p, target);
+    } else if (this.proLock.tryCallForPass(this)) {
+      return;
     } else {
       // Tactical standing tackle lunge toward ball
       if (p.tackleCooldown <= 0) {
@@ -489,6 +512,7 @@ export class MatchWorld {
 
   step(dt, inputMove = { x: 0, z: 0 }) {
     this.timeSec += dt;
+    this.proLock.update(dt, this);
 
     // Age chalk buildup segments
     for (let i = this.passChain.segments.length - 1; i >= 0; i--) {
@@ -764,6 +788,9 @@ export class MatchWorld {
     this.scorers.push(record);
     this.lastGoal = record;
     this.telemetry.markLastShotGoal(team, record.name, minute);
+    if (team === 0 && scorer && scorer.slotIndex === this.proLock.lockedSlot) {
+      this.proLock.recordEvent('goal');
+    }
     this.telemetry.setCommentary(minute, `GOAL! #${record.num} ${record.name} rifles it into the top corner!`);
     this.phase = 'goal';
     this.phaseTimer = MATCH.goalCelebrationSec;

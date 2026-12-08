@@ -168,7 +168,7 @@ export function stageShotScene(shotName, world, renderer) {
 
   if (shotName === 'tactics') {
     // 3-tactics.jpg: High tactical broadcast angle + floating 1974 Editorial Tactical Slate on right,
-    // showing 3-pass CHAIN x3 web, diagonal wing switch arrow, 2 HIGH PRESS trap rings, and stamina arcs.
+    // showing 3-pass CHAIN x3 web, diagonal wing switch arrow, 2 HIGH PRESS trap rings, stamina arcs & PRO LOCK mode.
     renderer.cameraOverride = {
       pos: new THREE.Vector3(-1.5, 31.4, 67.8),
       target: new THREE.Vector3(2.0, 0.7, -3.2),
@@ -176,6 +176,8 @@ export function stageShotScene(shotName, world, renderer) {
 
     world.phase = 'play';
     world.showTacticsOverlay = true;
+    world.proLock.enabled = true;
+    world.proLock.rating = 9.2;
     world.score = [1, 1];
     world.matchSeconds = 58 * 60 + 42;
     world.controlledPlayerId = 4; // #14 VAN HOUT

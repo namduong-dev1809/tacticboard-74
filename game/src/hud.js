@@ -119,6 +119,9 @@ export class EditorialHUD {
       tsAwayStam: document.getElementById('ts-away-stam'),
       tsHomePct: document.getElementById('ts-home-pct'),
       tsAwayPct: document.getElementById('ts-away-pct'),
+      tsProLockBtn: document.getElementById('ts-prolock-btn'),
+      tsProLockLabel: document.getElementById('ts-prolock-label'),
+      tsProLockBadge: document.getElementById('ts-prolock-badge'),
       titleCard: document.getElementById('title-card'),
       clubGrid: document.getElementById('club-grid'),
       kickoffBtn: document.getElementById('kickoff-btn'),
@@ -148,6 +151,7 @@ export class EditorialHUD {
     this.el.kickoffBtn.addEventListener('click', () => this.callbacks.onStartMatch?.());
     this.el.playAgainBtn.addEventListener('click', () => this.callbacks.onNextCupOrRestart?.());
     this.el.press.addEventListener('click', () => this.callbacks.onCyclePress?.());
+    this.el.tsProLockBtn?.addEventListener('click', () => this.callbacks.onToggleProLock?.());
     this._lastStatus = '';
   }
 
@@ -236,6 +240,14 @@ export class EditorialHUD {
       this.el.tsAwayStam.style.background = away.primary;
       this.el.tsHomePct.textContent = `${hStam}%`;
       this.el.tsAwayPct.textContent = `${aStam}%`;
+      if (this.el.tsProLockBtn) {
+        const on = Boolean(w.proLock?.enabled);
+        this.el.tsProLockBtn.classList.toggle('active', on);
+        this.el.tsProLockLabel.textContent = on
+          ? `PRO LOCK #9 · RATING ${w.proLock.rating.toFixed(1)}`
+          : 'TEAM 7v7 · SWITCH [Q]';
+        this.el.tsProLockBadge.textContent = on ? 'ACTIVE' : 'PRO [L]';
+      }
     }
 
     // Shootout pill

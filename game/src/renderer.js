@@ -25,8 +25,8 @@ export class BroadcastRenderer3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#8CC4EE');
-    this.scene.fog = new THREE.Fog('#DCE8F0', 145, 290);
+    this.scene.background = new THREE.Color('#78B7E6');
+    this.scene.fog = new THREE.Fog('#ECE2CE', 148, 295);
 
     // Golden-hour TV broadcast camera framing BOTH 3D goals & diving keepers 100% cleanly inside viewport
     this.camera = new THREE.PerspectiveCamera(35.5, 1280 / 800, 0.5, 420);
@@ -47,9 +47,9 @@ export class BroadcastRenderer3D {
   }
 
   _setupLighting() {
-    // Golden 1974 afternoon directional sunlight casting crisp 2048x2048 soft shadows
-    const sun = new THREE.DirectionalLight('#FFECC4', 2.85);
-    sun.position.set(-44, 54, 36);
+    // Rich golden-hour 1974 afternoon sunlight casting crisp 2048x2048 soft shadows
+    const sun = new THREE.DirectionalLight('#FFE3A8', 3.05);
+    sun.position.set(-46, 50, 38);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 2048;
     sun.shadow.mapSize.height = 2048;
@@ -64,13 +64,13 @@ export class BroadcastRenderer3D {
     sun.shadow.normalBias = 0.04;
     this.scene.add(sun);
 
-    // Sky/grass bounce hemisphere light (bright warm fill so players pop crisply)
-    const hemi = new THREE.HemisphereLight('#D4EBFF', '#3A7C48', 1.32);
+    // Sky/grass bounce hemisphere light (warm golden fill so players & stands glow)
+    const hemi = new THREE.HemisphereLight('#DDF0FF', '#3E8149', 1.35);
     this.scene.add(hemi);
 
     // Warm golden rim fill from east end
-    const rim = new THREE.DirectionalLight('#FFE4AE', 0.72);
-    rim.position.set(48, 28, -32);
+    const rim = new THREE.DirectionalLight('#FFD58A', 0.85);
+    rim.position.set(48, 26, -32);
     this.scene.add(rim);
   }
 
@@ -469,6 +469,17 @@ export class BroadcastRenderer3D {
     if (this.cameraOverride) {
       this.camera.position.copy(this.cameraOverride.pos);
       this.camera.lookAt(this.cameraOverride.target);
+    } else if (this.world.proLock.enabled && this.world.proLock.proCamera) {
+      // FC26-style behind-the-player Pro-Cam tracking the locked footballer toward the attacking goal
+      const locked = this.world.proLock.getLockedPlayer(this.world);
+      const px = locked ? locked.x : b.x;
+      const pz = locked ? locked.z : b.z;
+      const desiredPos = new THREE.Vector3(px - 16.5, 9.8, pz + 7.5);
+      const desiredTarget = new THREE.Vector3(Math.min(PITCH.halfL, px + 14), 1.8, pz * 0.45);
+      this.camPos.lerp(desiredPos, Math.min(1, dt * 5.0));
+      this.camTarget.lerp(desiredTarget, Math.min(1, dt * 5.5));
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camTarget);
     } else {
       const followX = Math.max(-5.5, Math.min(5.5, b.x * 0.16));
       const followZ = Math.max(-2.5, Math.min(2.5, b.z * 0.1));

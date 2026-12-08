@@ -25,6 +25,8 @@ export class InputController {
         }
         if (code === 'KeyE') this.callbacks.onCyclePress?.();
         if (code === 'KeyT') this.callbacks.onToggleTactics?.();
+        if (code === 'KeyL') this.callbacks.onToggleProLock?.();
+        if (code === 'KeyC') this.callbacks.onToggleProCam?.();
         if (code === 'KeyQ') this.callbacks.onSwitchPlayer?.();
         if (code === 'KeyR') this.callbacks.onRestart?.();
         if (code === 'KeyM') this.callbacks.onToggleMute?.();

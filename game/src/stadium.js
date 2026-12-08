@@ -571,6 +571,19 @@ export class Stadium3D {
           bankGroup.add(bulb);
         }
       }
+      // Warm golden-hour floodlight halo glow
+      const halo = new THREE.Mesh(
+        new THREE.CircleGeometry(3.8, 20),
+        new THREE.MeshBasicMaterial({
+          color: '#FFE6A3',
+          transparent: true,
+          opacity: 0.28,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      halo.position.set(0, 0, 0.42);
+      bankGroup.add(halo);
       tower.add(bankGroup);
 
       this.root.add(tower);
