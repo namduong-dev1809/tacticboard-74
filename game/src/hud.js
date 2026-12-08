@@ -97,6 +97,7 @@ export class EditorialHUD {
       awayCode: document.getElementById('sb-away-code'),
       homeScore: document.getElementById('sb-home-score'),
       awayScore: document.getElementById('sb-away-score'),
+      stage: document.getElementById('sb-stage'),
       clock: document.getElementById('sb-clock'),
       press: document.getElementById('sb-press'),
       chainCallout: document.getElementById('chain-callout'),
@@ -130,6 +131,7 @@ export class EditorialHUD {
       ftHomeName: document.getElementById('ft-home-name'),
       ftAwayName: document.getElementById('ft-away-name'),
       ftScore: document.getElementById('ft-score'),
+      ftBracket: document.getElementById('ft-bracket'),
       ftMomentumSvg: document.getElementById('ft-momentum-svg'),
       ftShotmapSvg: document.getElementById('ft-shotmap-svg'),
       ftStats: document.getElementById('ft-stats'),
@@ -144,7 +146,7 @@ export class EditorialHUD {
     this._buildClubButtons();
     this._buildFormationButtons();
     this.el.kickoffBtn.addEventListener('click', () => this.callbacks.onStartMatch?.());
-    this.el.playAgainBtn.addEventListener('click', () => this.callbacks.onStartMatch?.());
+    this.el.playAgainBtn.addEventListener('click', () => this.callbacks.onNextCupOrRestart?.());
     this.el.press.addEventListener('click', () => this.callbacks.onCyclePress?.());
     this._lastStatus = '';
   }
@@ -190,6 +192,7 @@ export class EditorialHUD {
     this.el.awayCode.textContent = away.code;
     this.el.homeScore.textContent = String(w.score[0]);
     this.el.awayScore.textContent = String(w.score[1]);
+    if (this.el.stage) this.el.stage.textContent = w.tournament.currentRound.short;
     this.el.clock.textContent = w.formatClock();
 
     const press = w.pressMode;
@@ -268,6 +271,23 @@ export class EditorialHUD {
       this.el.ftHomeName.textContent = home.name;
       this.el.ftAwayName.textContent = away.name;
       this.el.ftScore.textContent = `${w.score[0]} - ${w.score[1]}`;
+      if (this.el.ftBracket) {
+        const res = w.tournament.results;
+        const labels = ['QF', 'SF', 'FINAL'];
+        this.el.ftBracket.innerHTML = labels.map((lbl, idx) => {
+          const r = res[idx];
+          const arrow = idx > 0 ? '<span class="ft-round-arrow">→</span>' : '';
+          if (r) {
+            const cls = idx === 2 && r.won ? 'ft-round-pill champ' : (r.won ? 'ft-round-pill won' : 'ft-round-pill');
+            const icon = idx === 2 && r.won ? '★' : (r.won ? '✓' : '✕');
+            return `${arrow}<span class="${cls}">${lbl} ${r.score[0]}-${r.score[1]} ${r.oppCode} ${icon}</span>`;
+          }
+          return `${arrow}<span class="ft-round-pill">${lbl} · UPCOMING</span>`;
+        }).join('');
+      }
+      this.el.playAgainBtn.textContent = (w.tournament.cupWon || w.tournament.eliminated)
+        ? 'NEW 1974 CUP TOURNAMENT'
+        : `NEXT CUP ROUND · ${w.tournament.roundIndex === 0 ? 'SEMIFINAL' : 'CUP FINAL'}`;
 
       const { grade, verdict } = w.telemetry.computeMatchGrade(w.score, w.stats);
       this.el.ftGrade.textContent = grade;

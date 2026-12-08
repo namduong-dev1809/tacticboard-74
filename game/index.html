@@ -118,6 +118,42 @@
   .sb-press.mode-low { background: #C8D9C5; }
   .sb-press.mode-mid { background: #E9D8A6; }
   .sb-press.mode-high { background: #F0B429; }
+  .sb-stage {
+    padding: 3px 7px;
+    border-radius: 2px;
+    border: 1.5px solid var(--ink);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: var(--ink);
+    color: #F4C95D;
+  }
+  .ft-bracket {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+  }
+  .ft-round-pill {
+    padding: 3px 9px;
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    background: var(--paper-warm);
+    color: var(--ink);
+  }
+  .ft-round-pill.won {
+    background: #E6F4E8;
+    border-color: var(--turf);
+  }
+  .ft-round-pill.champ {
+    background: #F4C95D;
+    border-color: var(--ink);
+  }
+  .ft-round-arrow { color: var(--ink-soft); font-weight: 900; }
 
   /* Floating CHAIN callout badge */
   .chain-callout {
@@ -667,6 +703,7 @@
       <span class="sb-swatch" id="sb-away-swatch"></span>
     </div>
     <div class="sb-meta">
+      <span class="sb-stage" id="sb-stage">FINAL</span>
       <span class="sb-clock" id="sb-clock">00:00</span>
       <span class="sb-press mode-mid" id="sb-press">MID PRESS</span>
     </div>
@@ -734,6 +771,7 @@
       <span class="ft-nums" id="ft-score">3 - 1</span>
       <span class="ft-team"><span id="ft-away-name">AZURRI '74</span><span class="sb-swatch" id="ft-away-swatch"></span></span>
     </div>
+    <div class="ft-bracket" id="ft-bracket"></div>
     <div class="ft-body-grid">
       <div class="ft-panel">
         <div class="ft-panel-label">MATCH MOMENTUM (0' – 90')</div>

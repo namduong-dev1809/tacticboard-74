@@ -29,6 +29,9 @@ function placeTeam(world, team, coords) {
 export function stageShotScene(shotName, world, renderer) {
   world.homeClubIndex = 0; // ORANJE '74
   world.awayClubIndex = 1; // AZURRI '74
+  world.tournament.reset(0);
+  world.tournament.roundIndex = 2; // CUP FINAL
+  renderer.rebuildPlayerRigs();
   world.pressModeIndex = 2; // HIGH PRESS
   world.formationIndex = 0; // 2-3-1 TOTAL PRESS
   world.showTacticsOverlay = false;
@@ -226,9 +229,10 @@ export function stageShotScene(shotName, world, renderer) {
   }
 
   if (shotName === 'fulltime') {
-    // 4-fulltime.jpg: 42-0 Matchday Programme Chronicle (S-Grade, 0'-90' momentum SVG, 2D shot map,
+    // 4-fulltime.jpg: 42-0 Matchday Programme Chronicle (S-Grade, 3-match Cup Bracket, 0'-90' momentum SVG, 2D shot map,
     // 6-row telemetry, scorers, illustrated Match Feats) over celebratory sunlit 3D stadium!
     world.phase = 'fulltime';
+    world.tournament.stageFinalVictoryShowcase();
     world.score = [3, 1];
     world.matchSeconds = 5400;
     world.stats = {

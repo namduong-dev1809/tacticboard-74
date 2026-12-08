@@ -16,6 +16,7 @@ export class Stadium3D {
     this.scene.add(this.root);
 
     this.flags = [];
+    this.standFlags = [];
     this.nets = {};
     this.fans = null;
     this.confetti = null;
@@ -28,6 +29,7 @@ export class Stadium3D {
     this._buildGoals();
     this._buildCornerFlags();
     this._buildTerracesAndCanopy();
+    this._buildStandFlagsAndBanners(homeClub, awayClub);
     this._buildPylonTowers();
     this._buildSpectators(homeClub, awayClub);
     this._buildConfetti(homeClub, awayClub);
@@ -459,6 +461,78 @@ export class Stadium3D {
     }
   }
 
+  _buildStandFlagsAndBanners(homeClub, awayClub) {
+    // 1. Editorial 1974 terrace fascia banners hung along the upper North stand
+    const isLight = (hex) => hex.toUpperCase() === '#F3EFE6' || hex.toUpperCase() === '#EBB926';
+    const homeTex = createAdBoardTexture(homeClub.name, homeClub.primary, isLight(homeClub.primary) ? '#18221B' : '#FCFBF5', '#18221B');
+    const midTex = createAdBoardTexture("CUP FINAL '74", '#18221B', '#F6F1E7', '#F0B429');
+    const awayTex = createAdBoardTexture(awayClub.name, awayClub.primary, isLight(awayClub.primary) ? '#18221B' : '#FCFBF5', '#F0B429');
+
+    this.homeBannerMat = new THREE.MeshStandardMaterial({ map: homeTex, roughness: 0.72, side: THREE.DoubleSide });
+    this.awayBannerMat = new THREE.MeshStandardMaterial({ map: awayTex, roughness: 0.72, side: THREE.DoubleSide });
+    const midBannerMat = new THREE.MeshStandardMaterial({ map: midTex, roughness: 0.72, side: THREE.DoubleSide });
+
+    const bannerSpecs = [
+      { x: -24, mat: this.homeBannerMat },
+      { x: 0, mat: midBannerMat },
+      { x: 24, mat: this.awayBannerMat },
+    ];
+    for (const b of bannerSpecs) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 1.85), b.mat);
+      mesh.position.set(b.x, 7.6, -33.0);
+      this.root.add(mesh);
+    }
+
+    // 2. 16 animated 3D waving team flags rising above the North & behind-goal stands
+    const poleMat = new THREE.MeshStandardMaterial({ color: '#F6F1E7', roughness: 0.55, metalness: 0.15 });
+    this.homeFlagMat = new THREE.MeshStandardMaterial({ color: homeClub.primary, roughness: 0.65, side: THREE.DoubleSide });
+    this.awayFlagMat = new THREE.MeshStandardMaterial({ color: awayClub.primary, roughness: 0.65, side: THREE.DoubleSide });
+    const homeMat = this.homeFlagMat;
+    const awayMat = this.awayFlagMat;
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#F0B429', roughness: 0.6, side: THREE.DoubleSide });
+
+    const placements = [
+      // North terrace (left = Oranje home end, right = Azurri away end)
+      { x: -34, y: 11.4, z: -38.5, mat: homeMat, rotY: 0 },
+      { x: -26, y: 9.2, z: -35.6, mat: goldMat, rotY: 0.1 },
+      { x: -18, y: 12.2, z: -40.0, mat: homeMat, rotY: -0.1 },
+      { x: -9, y: 10.2, z: -37.0, mat: homeMat, rotY: 0.05 },
+      { x: 9, y: 10.2, z: -37.0, mat: awayMat, rotY: -0.05 },
+      { x: 18, y: 12.2, z: -40.0, mat: awayMat, rotY: 0.1 },
+      { x: 26, y: 9.2, z: -35.6, mat: goldMat, rotY: -0.1 },
+      { x: 34, y: 11.4, z: -38.5, mat: awayMat, rotY: 0 },
+      // West & East behind-goal stands (clearly visible in Shot 2 Goal Camera!)
+      { x: -46.0, y: 8.2, z: -14, mat: homeMat, rotY: Math.PI / 2 },
+      { x: -47.5, y: 9.2, z: 0, mat: goldMat, rotY: Math.PI / 2 },
+      { x: -46.0, y: 8.2, z: 14, mat: homeMat, rotY: Math.PI / 2 },
+      { x: 45.8, y: 8.0, z: -15, mat: homeMat, rotY: -Math.PI / 2 },
+      { x: 47.4, y: 9.4, z: -6, mat: goldMat, rotY: -Math.PI / 2 },
+      { x: 45.8, y: 8.2, z: 4, mat: homeMat, rotY: -Math.PI / 2 },
+      { x: 47.4, y: 9.2, z: 13, mat: awayMat, rotY: -Math.PI / 2 },
+      { x: 44.5, y: 6.8, z: -1, mat: awayMat, rotY: -Math.PI / 2 },
+    ];
+
+    for (let i = 0; i < placements.length; i++) {
+      const p = placements[i];
+      const group = new THREE.Group();
+      group.position.set(p.x, p.y, p.z);
+      group.rotation.y = p.rotY;
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.6, 6), poleMat);
+      pole.position.y = 2.3;
+      group.add(pole);
+
+      const clothGeo = new THREE.PlaneGeometry(2.8, 1.55, 6, 1);
+      clothGeo.translate(1.4, 0, 0);
+      const cloth = new THREE.Mesh(clothGeo, p.mat);
+      cloth.position.set(0, 3.85, 0);
+      group.add(cloth);
+
+      this.root.add(group);
+      this.standFlags.push({ group, cloth, clothGeo, baseRotY: p.rotY, phase: i * 0.85 });
+    }
+  }
+
   _buildPylonTowers() {
     const steelMat = new THREE.MeshStandardMaterial({ color: '#58625C', roughness: 0.55, metalness: 0.45 });
     const headMat = new THREE.MeshStandardMaterial({ color: '#2B332E', roughness: 0.5, metalness: 0.3 });
@@ -614,6 +688,19 @@ export class Stadium3D {
   }
 
   recolorFans(homeClub, awayClub) {
+    const isLight = (hex) => hex.toUpperCase() === '#F3EFE6' || hex.toUpperCase() === '#EBB926';
+    if (this.homeFlagMat) this.homeFlagMat.color.set(homeClub.primary);
+    if (this.awayFlagMat) this.awayFlagMat.color.set(awayClub.primary);
+    if (this.homeBannerMat) {
+      this.homeBannerMat.map?.dispose();
+      this.homeBannerMat.map = createAdBoardTexture(homeClub.name, homeClub.primary, isLight(homeClub.primary) ? '#18221B' : '#FCFBF5', '#18221B');
+      this.homeBannerMat.needsUpdate = true;
+    }
+    if (this.awayBannerMat) {
+      this.awayBannerMat.map?.dispose();
+      this.awayBannerMat.map = createAdBoardTexture(awayClub.name, awayClub.primary, isLight(awayClub.primary) ? '#18221B' : '#FCFBF5', '#F0B429');
+      this.awayBannerMat.needsUpdate = true;
+    }
     if (!this.fans) return;
     const rng = createRng(197407);
     const { count, placements, bodyInst, scarfInst } = this.fans;
@@ -775,6 +862,14 @@ export class Stadium3D {
     // Waving corner flags
     for (let i = 0; i < this.flags.length; i++) {
       this.flags[i].rotation.y = Math.sin(timeSec * 4.5 + i * 1.4) * 0.32;
+    }
+
+    // Animated 3D team flags waving in the stands (faster surge during goal celebrations)
+    const flagSpeed = 4.2 + this.celebrationWave * 4.5;
+    const flagAmp = 0.28 + this.celebrationWave * 0.22;
+    for (const f of this.standFlags) {
+      f.cloth.rotation.y = Math.sin(timeSec * flagSpeed + f.phase) * flagAmp;
+      f.group.rotation.z = Math.sin(timeSec * (flagSpeed * 0.6) + f.phase) * (0.08 + this.celebrationWave * 0.14);
     }
 
     // Vertex-deformable goal net ripple & bulge

@@ -26,6 +26,11 @@ const hud = new EditorialHUD(world, {
     world.startMatch();
     hud.update(0);
   },
+  onNextCupOrRestart: () => {
+    audio.unlock();
+    world.advanceCupRound();
+    hud.update(0);
+  },
   onSelectFormation: (idx) => {
     world.setFormation(idx);
     hud.update(input.shotCharge);

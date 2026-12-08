@@ -5,6 +5,7 @@ import { createBallState, kickBall, stepBallPhysics } from './physics.js';
 import { findBestPassTarget, updateTeamAI } from './ai.js';
 import { FORMATIONS, getChainBonus } from './tactics.js';
 import { MatchTelemetry } from './telemetry.js';
+import { CupTournament } from './tournament.js';
 
 export class MatchWorld {
   constructor(seed = 1, audio = null) {
@@ -13,7 +14,8 @@ export class MatchWorld {
     this.audio = audio;
 
     this.homeClubIndex = 0; // ORANJE '74
-    this.awayClubIndex = 1; // AZURRI '74
+    this.tournament = new CupTournament(0);
+    this.awayClubIndex = this.tournament.currentOpponentIndex;
     this.pressModeIndex = 1; // MID PRESS
     this.awayPressIndex = 1;
     this.formationIndex = 0; // 2-3-1 TOTAL PRESS
@@ -94,10 +96,19 @@ export class MatchWorld {
   selectClub(index) {
     if (index < 0 || index >= CLUBS.length) return;
     this.homeClubIndex = index;
-    this.awayClubIndex = index === 1 ? 0 : 1;
+    this.tournament.reset(index);
+    this.awayClubIndex = this.tournament.currentOpponentIndex;
     this._spawnPlayers();
     this._resetPositions(0);
     this.events.push({ type: 'clubsChanged' });
+  }
+
+  advanceCupRound() {
+    this.tournament.advanceOrRestart();
+    this.awayClubIndex = this.tournament.currentOpponentIndex;
+    this._spawnPlayers();
+    this.events.push({ type: 'clubsChanged' });
+    this.startMatch();
   }
 
   cyclePressMode() {
@@ -461,6 +472,7 @@ export class MatchWorld {
     this.phase = 'fulltime';
     this.matchSeconds = 5400;
     this.ball.ownerId = null;
+    this.tournament.recordMatchResult(this.score);
     const winner = this.score[0] > this.score[1] ? 0 : (this.score[1] > this.score[0] ? 1 : -1);
     for (const p of this.players) {
       p.vx = 0;
