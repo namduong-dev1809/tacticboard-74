@@ -42,21 +42,25 @@ export class PlayerRig3D {
 
     const skinMat = new THREE.MeshStandardMaterial({
       color: SKIN_TONES[(index + (playerData.team === 0 ? 0 : 3)) % SKIN_TONES.length],
-      roughness: 0.72,
+      roughness: 0.62,
+      metalness: 0.0,
+      envMapIntensity: 0.65,
     });
     const hairMat = new THREE.MeshStandardMaterial({
       color: HAIR_TONES[(index * 2 + playerData.team) % HAIR_TONES.length],
-      roughness: 0.85,
+      roughness: 0.88,
     });
     const jerseyMat = new THREE.MeshStandardMaterial({
       map: jerseyTex,
-      roughness: 0.78,
-      metalness: 0.02,
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.55,
     });
-    const shortsMat = new THREE.MeshStandardMaterial({ color: shortsColor, roughness: 0.82 });
-    const socksMat = new THREE.MeshStandardMaterial({ color: socksColor, roughness: 0.8 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: '#141715', roughness: 0.55 });
-    const gloveMat = new THREE.MeshStandardMaterial({ color: '#FAF8F0', roughness: 0.65 });
+    const shortsMat = new THREE.MeshStandardMaterial({ color: shortsColor, roughness: 0.86, envMapIntensity: 0.55 });
+    const socksMat = new THREE.MeshStandardMaterial({ color: socksColor, roughness: 0.85 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: club.collar || '#FCFBF5', roughness: 0.78 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: '#141715', roughness: 0.28, metalness: 0.08, envMapIntensity: 1.5 });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: '#FAF8F0', roughness: 0.55 });
 
     // Soft feathered Gaussian AO contact shadow under boots
     const contactShadow = new THREE.Mesh(
@@ -134,10 +138,20 @@ export class PlayerRig3D {
       sock.castShadow = true;
       pivot.add(sock);
 
+      // Classic 1974 double sock turnover stripe
+      const sockBand = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.128, 0.075, 8), trimMat);
+      sockBand.position.y = -0.55;
+      pivot.add(sockBand);
+
       const boot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.4), bootMat);
       boot.position.set(0, -0.95, 0.08);
       boot.castShadow = true;
       pivot.add(boot);
+
+      // Glossy 1974 leather boot white side-stripe accent
+      const bootStripe = new THREE.Mesh(new THREE.BoxGeometry(0.232, 0.045, 0.16), trimMat);
+      bootStripe.position.set(0, -0.94, 0.06);
+      pivot.add(bootStripe);
 
       this.bodyGroup.add(pivot);
       return pivot;
@@ -150,10 +164,15 @@ export class PlayerRig3D {
       const pivot = new THREE.Group();
       pivot.position.set(xOffset, 1.98, 0);
 
-      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.36, 8), new THREE.MeshStandardMaterial({ color: primary, roughness: 0.78 }));
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.36, 8), new THREE.MeshStandardMaterial({ color: primary, roughness: 0.88 }));
       sleeve.position.y = -0.18;
       sleeve.castShadow = true;
       pivot.add(sleeve);
+
+      // Classic 1974 white sleeve cuff
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.124, 0.122, 0.055, 8), trimMat);
+      cuff.position.y = -0.34;
+      pivot.add(cuff);
 
       const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.4, 8), skinMat);
       forearm.position.y = -0.52;

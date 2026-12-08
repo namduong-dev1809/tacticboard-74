@@ -142,6 +142,26 @@ export class BroadcastRenderer3D {
       speed: 24 + (i % 7) * 2.2,
     }));
     this.scene.add(this.rainInst);
+
+    // 96 delicate wet-turf rain-splash micro-ripples on the pitch surface during NIGHT RAIN
+    const splashCount = 96;
+    const splashGeo = new THREE.RingGeometry(0.075, 0.11, 12);
+    splashGeo.rotateX(-Math.PI / 2);
+    const splashMat = new THREE.MeshBasicMaterial({
+      color: '#D6ECFF',
+      transparent: true,
+      opacity: 0.20,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.rainSplashInst = new THREE.InstancedMesh(splashGeo, splashMat, splashCount);
+    this.rainSplashInst.visible = false;
+    this.rainSplashes = Array.from({ length: splashCount }, (_, i) => ({
+      x: ((i * 47.29) % 66) - 33,
+      z: ((i * 29.71) % 42) - 21,
+      phase: (i * 0.37) % 1,
+    }));
+    this.scene.add(this.rainSplashInst);
   }
 
   _applyWeatherIfChanged() {
@@ -171,6 +191,7 @@ export class BroadcastRenderer3D {
 
     this.stadium.applyWeather(preset);
     if (this.rainInst) this.rainInst.visible = preset.rainIntensity > 0;
+    if (this.rainSplashInst) this.rainSplashInst.visible = preset.rainIntensity > 0;
   }
 
   _updateRain(dt) {
@@ -191,6 +212,20 @@ export class BroadcastRenderer3D {
       this.rainInst.setMatrixAt(i, this.rainDummy.matrix);
     }
     this.rainInst.instanceMatrix.needsUpdate = true;
+
+    if (this.rainSplashInst) {
+      for (let i = 0; i < this.rainSplashes.length; i++) {
+        const s = this.rainSplashes[i];
+        s.phase = (s.phase + dt * 2.6) % 1;
+        const scale = 0.45 + s.phase * 0.72;
+        this.rainDummy.position.set(s.x, 0.035, s.z);
+        this.rainDummy.rotation.set(0, 0, 0);
+        this.rainDummy.scale.set(scale, 1, scale);
+        this.rainDummy.updateMatrix();
+        this.rainSplashInst.setMatrixAt(i, this.rainDummy.matrix);
+      }
+      this.rainSplashInst.instanceMatrix.needsUpdate = true;
+    }
   }
 
   _buildBall() {

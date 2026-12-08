@@ -215,6 +215,89 @@ export function createPitchRoughnessMap() {
   return configureTexture(canvas, { srgb: false });
 }
 
+// Wet-rain roughness map: glossy low-roughness rain puddle blotches catch stadium floodlights realistically
+export function createPitchWetRoughnessMap() {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const rng = createRng(1977);
+
+  const marginX = 48;
+  const marginY = 32;
+  const fieldW = w - marginX * 2;
+  const fieldH = h - marginY * 2;
+
+  ctx.fillStyle = 'rgb(142,142,142)';
+  ctx.fillRect(0, 0, w, h);
+
+  const stripes = 14;
+  const stripeW = fieldW / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgb(138,138,138)' : 'rgb(104,104,104)';
+    ctx.fillRect(marginX + i * stripeW, marginY, stripeW + 1, fieldH);
+  }
+
+  // Organic rain-soaked puddle sheen patches across the turf
+  for (let i = 0; i < 42; i++) {
+    const px = marginX + rng() * fieldW;
+    const py = marginY + rng() * fieldH;
+    const rx = 24 + rng() * 62;
+    const ry = 14 + rng() * 34;
+    const g = ctx.createRadialGradient(px, py, rx * 0.1, px, py, Math.max(rx, ry));
+    g.addColorStop(0, 'rgba(38, 38, 38, 0.82)');
+    g.addColorStop(0.6, 'rgba(72, 72, 72, 0.45)');
+    g.addColorStop(1, 'rgba(120, 120, 120, 0)');
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(1, ry / rx);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  return configureTexture(canvas, { srgb: false });
+}
+
+// Feathered radial optical bloom sprite for floodlight halos (soft lens glow, never hard-edged circle)
+export function createFloodlightHaloTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+  g.addColorStop(0.0, 'rgba(255, 250, 230, 1.0)');
+  g.addColorStop(0.22, 'rgba(255, 240, 200, 0.65)');
+  g.addColorStop(0.55, 'rgba(220, 236, 255, 0.22)');
+  g.addColorStop(1.0, 'rgba(200, 224, 255, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return configureTexture(canvas, { srgb: true });
+}
+
+// Smooth vertical-fading alpha texture for volumetric floodlight cones (no hard rim or saucer edge)
+export function createBeamGradientTexture() {
+  const w = 64;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
+  g.addColorStop(0.08, 'rgba(255, 255, 255, 0.85)');
+  g.addColorStop(0.45, 'rgba(255, 255, 255, 0.35)');
+  g.addColorStop(0.85, 'rgba(255, 255, 255, 0.06)');
+  g.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  return configureTexture(canvas, { srgb: false });
+}
+
 // Micro-blade turf bump map for tactile sunlit grass relief
 export function createPitchBumpMap() {
   const w = 512;

@@ -4,11 +4,14 @@ import * as THREE from '../vendor/three.module.min.js';
 import { AD_BOARDS, PALETTE, PITCH, createRng } from './config.js';
 import {
   createAdBoardTexture,
+  createBeamGradientTexture,
   createConcreteTexture,
+  createFloodlightHaloTexture,
   createNetTexture,
   createPitchBumpMap,
   createPitchRoughnessMap,
   createPitchTexture,
+  createPitchWetRoughnessMap,
 } from './textures.js';
 
 export class Stadium3D {
@@ -42,45 +45,99 @@ export class Stadium3D {
   }
 
   _buildSkyDome() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0.0, '#1E58A8');
-    g.addColorStop(0.30, '#4E94D4');
-    g.addColorStop(0.50, '#9EC8EA');
-    g.addColorStop(0.64, '#E8DFC8');
-    g.addColorStop(0.74, '#F7D29A');
-    g.addColorStop(1.0, '#CBBFA8');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 512, 256);
+    const makeSkyTex = (mode) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      if (mode === 'golden') {
+        g.addColorStop(0.0, '#1B52A0');
+        g.addColorStop(0.30, '#4B91D2');
+        g.addColorStop(0.50, '#9EC8EA');
+        g.addColorStop(0.64, '#EBDDC2');
+        g.addColorStop(0.74, '#FAD092');
+        g.addColorStop(1.0, '#CBBFA8');
+      } else if (mode === 'night') {
+        g.addColorStop(0.0, '#040B18');
+        g.addColorStop(0.38, '#0A1932');
+        g.addColorStop(0.66, '#14294A');
+        g.addColorStop(0.82, '#1B355C');
+        g.addColorStop(1.0, '#0E1C30');
+      } else {
+        g.addColorStop(0.0, '#050C18');
+        g.addColorStop(0.36, '#0C1A2E');
+        g.addColorStop(0.66, '#182C46');
+        g.addColorStop(0.84, '#243B58');
+        g.addColorStop(1.0, '#122034');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 256);
 
-    // Soft sunlit 1974 afternoon wispy clouds
-    ctx.fillStyle = 'rgba(255, 251, 242, 0.42)';
-    const clouds = [
-      [75, 118, 48, 10], [160, 106, 62, 12], [295, 114, 58, 11],
-      [410, 108, 66, 12], [220, 128, 44, 8], [468, 126, 38, 8],
-    ];
-    for (const [cx, cy, rx, ry] of clouds) {
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+      if (mode === 'golden') {
+        // Warm golden-hour sun bloom on west horizon + sunlit cirrus wisps
+        const sunG = ctx.createRadialGradient(110, 152, 4, 110, 152, 72);
+        sunG.addColorStop(0, 'rgba(255, 245, 205, 0.72)');
+        sunG.addColorStop(0.4, 'rgba(255, 212, 138, 0.28)');
+        sunG.addColorStop(1, 'rgba(255, 212, 138, 0)');
+        ctx.fillStyle = sunG;
+        ctx.fillRect(20, 70, 180, 150);
 
-    // Subtle distant parkland treeline silhouette along horizon
-    ctx.fillStyle = '#5D7B5E';
-    for (let x = 0; x < 512; x += 12) {
-      const h = 6 + ((x * 17) % 9);
-      ctx.beginPath();
-      ctx.arc(x, 166, h, Math.PI, 0);
-      ctx.fill();
-    }
+        ctx.fillStyle = 'rgba(255, 251, 242, 0.44)';
+        const clouds = [
+          [75, 116, 52, 10], [160, 104, 68, 12], [295, 112, 62, 11],
+          [410, 106, 70, 12], [220, 126, 48, 8], [468, 124, 42, 8],
+        ];
+        for (const [cx, cy, rx, ry] of clouds) {
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (mode === 'night') {
+        // Crisp European Cup night stars + faint stadium horizon glow
+        const rng = createRng(7402);
+        for (let i = 0; i < 140; i++) {
+          const sx = rng() * 512;
+          const sy = rng() * 128;
+          const a = 0.25 + rng() * 0.65;
+          ctx.fillStyle = `rgba(225, 238, 255, ${a.toFixed(2)})`;
+          ctx.fillRect(sx, sy, rng() > 0.82 ? 2 : 1.2, rng() > 0.82 ? 2 : 1.2);
+        }
+      } else {
+        // Stormy low rain-cloud deck catching distant stadium light
+        const clouds = [
+          [60, 96, 84, 18], [185, 88, 96, 20], [320, 94, 90, 19],
+          [450, 90, 88, 18], [120, 118, 76, 15], [385, 116, 82, 15],
+        ];
+        for (const [cx, cy, rx, ry] of clouds) {
+          ctx.fillStyle = 'rgba(34, 54, 82, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
+      // Subtle distant parkland treeline silhouette along horizon
+      ctx.fillStyle = mode === 'golden' ? '#5D7B5E' : '#0B1828';
+      for (let x = 0; x < 512; x += 12) {
+        const h = 6 + ((x * 17) % 9);
+        ctx.beginPath();
+        ctx.arc(x, 166, h, Math.PI, 0);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+
+    this.skyTextures = {
+      golden: makeSkyTex('golden'),
+      night: makeSkyTex('night'),
+      rain: makeSkyTex('rain'),
+    };
     const skyGeo = new THREE.SphereGeometry(260, 28, 16);
-    const skyMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false });
+    const skyMat = new THREE.MeshBasicMaterial({ map: this.skyTextures.golden, side: THREE.BackSide, depthWrite: false });
     const sky = new THREE.Mesh(skyGeo, skyMat);
     this.skyMesh = sky;
     this.root.add(sky);
@@ -108,12 +165,13 @@ export class Stadium3D {
     const pitchW = PITCH.length * (2048 / (2048 - 192));
     const pitchD = PITCH.width * (1024 / (1024 - 128));
     const pitchTex = createPitchTexture();
-    const pitchRough = createPitchRoughnessMap();
+    this.pitchDryRough = createPitchRoughnessMap();
+    this.pitchWetRough = createPitchWetRoughnessMap();
     const pitchBump = createPitchBumpMap();
     const pitchGeo = new THREE.PlaneGeometry(pitchW, pitchD);
     const pitchMat = new THREE.MeshStandardMaterial({
       map: pitchTex,
-      roughnessMap: pitchRough,
+      roughnessMap: this.pitchDryRough,
       bumpMap: pitchBump,
       bumpScale: 0.14,
       roughness: 0.92,
@@ -422,9 +480,24 @@ export class Stadium3D {
         step.castShadow = true;
         this.root.add(step);
       }
+      const endWallX = side * (39.6 + endRows * 1.45 + 0.4);
       const endWall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 11, endSpan), wallMat);
-      endWall.position.set(side * (39.6 + endRows * 1.45 + 0.4), 5.5, -2);
+      endWall.position.set(endWallX, 5.5, -2);
+      endWall.receiveShadow = true;
       this.root.add(endWall);
+
+      // Forest-green 1974 perimeter cap + architectural concrete pilasters breaking up the end wall
+      const endCap = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 0.72, endSpan + 0.4),
+        new THREE.MeshStandardMaterial({ color: '#2B6E41', roughness: 0.65 }),
+      );
+      endCap.position.set(endWallX, 11.2, -2);
+      this.root.add(endCap);
+      for (let z = -26; z <= 22; z += 8) {
+        const pilaster = new THREE.Mesh(new THREE.BoxGeometry(1.85, 11.0, 0.75), railMat);
+        pilaster.position.set(endWallX - side * 0.15, 5.5, z);
+        this.root.add(pilaster);
+      }
     }
 
     // South near-side touchline technical benches (coaches/subs) + vintage 1974 broadcast tripod cameras
@@ -576,39 +649,46 @@ export class Stadium3D {
       const bankGroup = new THREE.Group();
       bankGroup.position.y = 19.6;
       bankGroup.lookAt(0, 4, 0);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.9, 0.55), headMat);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.2, 0.55), headMat);
       bankGroup.add(frame);
-      for (let r = -1; r <= 1; r++) {
-        for (let c = -2; c <= 2; c++) {
-          const bulb = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.62), bulbMat);
-          bulb.position.set(c * 0.84, r * 0.78, 0.3);
+      // 4x6 glowing floodlight lamp bank array
+      for (let r = -1.5; r <= 1.5; r += 1) {
+        for (let c = -2.5; c <= 2.5; c += 1) {
+          const bulb = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.56), bulbMat);
+          bulb.position.set(c * 0.82, r * 0.70, 0.3);
           bankGroup.add(bulb);
         }
       }
-      // Warm golden-hour floodlight halo glow
+      // Feathered optical bloom halo around floodlight bank
+      const haloTex = createFloodlightHaloTexture();
       const haloMat = new THREE.MeshBasicMaterial({
-        color: '#FFE6A3',
+        map: haloTex,
+        color: '#FFE8AD',
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.24,
         side: THREE.DoubleSide,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       });
       this.haloMats.push(haloMat);
-      const halo = new THREE.Mesh(new THREE.CircleGeometry(3.8, 20), haloMat);
-      halo.position.set(0, 0, 0.42);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), haloMat);
+      halo.position.set(0, 0, 0.45);
       bankGroup.add(halo);
-      // Soft translucent golden-hour volumetric light beam angling toward pitch
+      // Soft smooth-fading volumetric floodlight beam angling down toward pitch (never clips canopy)
+      const beamAlphaTex = createBeamGradientTexture();
       const beamMat = new THREE.MeshBasicMaterial({
-        color: '#FFE59E',
+        color: '#FFE8B0',
+        alphaMap: beamAlphaTex,
         transparent: true,
-        opacity: 0.048,
+        opacity: 0.05,
         side: THREE.DoubleSide,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       });
       this.beamMats.push(beamMat);
-      const beam = new THREE.Mesh(new THREE.ConeGeometry(8.5, 24, 14, 1, true), beamMat);
-      beam.rotation.x = Math.PI / 2;
-      beam.position.set(0, 0, 12.2);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 6.2, 22, 16, 1, true), beamMat);
+      beam.rotation.x = -Math.PI / 2;
+      beam.position.set(0, -0.4, 11.4);
       bankGroup.add(beam);
       tower.add(bankGroup);
 
@@ -727,14 +807,26 @@ export class Stadium3D {
   }
 
   applyWeather(preset) {
-    if (this.skyMesh) this.skyMesh.visible = preset.id === 'golden';
+    if (this.skyMesh && this.skyTextures) {
+      this.skyMesh.visible = true;
+      this.skyMesh.material.map = this.skyTextures[preset.id] || this.skyTextures.golden;
+      this.skyMesh.material.needsUpdate = true;
+    }
     if (this.pitchMat) {
       this.pitchMat.roughness = preset.pitchRoughness;
       this.pitchMat.envMapIntensity = preset.pitchEnvIntensity;
+      this.pitchMat.roughnessMap = preset.id === 'rain' ? this.pitchWetRough : this.pitchDryRough;
       this.pitchMat.needsUpdate = true;
     }
-    for (const m of this.beamMats) m.opacity = preset.beamOpacity;
-    for (const m of this.haloMats) m.opacity = preset.haloOpacity;
+    const coolNight = preset.id !== 'golden';
+    for (const m of this.beamMats) {
+      m.opacity = preset.beamOpacity;
+      m.color.set(coolNight ? '#CFE6FF' : '#FFE8B0');
+    }
+    for (const m of this.haloMats) {
+      m.opacity = preset.haloOpacity;
+      m.color.set(coolNight ? '#DCEEFF' : '#FFE8AD');
+    }
   }
 
   recolorFans(homeClub, awayClub) {
