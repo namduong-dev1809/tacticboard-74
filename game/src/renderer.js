@@ -1,0 +1,472 @@
+// Three.js WebGLRenderer, golden afternoon lighting & 2048x2048 soft shadows, wide TV broadcast camera,
+// Telstar ball + altitude ground shadow + dotted drop-line, 3D curved chalk shot ribbon, and chalk pass lanes.
+import * as THREE from '../vendor/three.module.min.js';
+import { PALETTE, PITCH } from './config.js';
+import { createTelstarTexture } from './textures.js';
+import { Stadium3D } from './stadium.js';
+import { PlayerRig3D } from './players.js';
+
+export class BroadcastRenderer3D {
+  constructor(canvas, world) {
+    this.canvas = canvas;
+    this.world = world;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#8CC4EE');
+    this.scene.fog = new THREE.Fog('#DCE8F0', 145, 290);
+
+    // Wide TV broadcast camera framing BOTH 3D goals & packed terraces edge-to-edge
+    this.camera = new THREE.PerspectiveCamera(33, 1280 / 800, 0.5, 420);
+    this.camPos = new THREE.Vector3(0, 35.2, 76.5);
+    this.camTarget = new THREE.Vector3(0, 0.3, -5.8);
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camTarget);
+    this.cameraOverride = null;
+
+    this._setupLighting();
+    this.stadium = new Stadium3D(this.scene, world.homeClub, world.awayClub);
+    this._buildBall();
+    this._buildTacticalOverlays();
+
+    this.playerRigs = [];
+    this.rebuildPlayerRigs();
+    this.resize(window.innerWidth, window.innerHeight);
+  }
+
+  _setupLighting() {
+    // Golden 1974 afternoon directional sunlight casting crisp 2048x2048 soft shadows
+    const sun = new THREE.DirectionalLight('#FFF0D0', 2.75);
+    sun.position.set(-42, 58, 34);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 2048;
+    sun.shadow.mapSize.height = 2048;
+    sun.shadow.camera.near = 15;
+    sun.shadow.camera.far = 180;
+    const d = 52;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = 38;
+    sun.shadow.camera.bottom = -38;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.04;
+    this.scene.add(sun);
+
+    // Sky/grass bounce hemisphere light
+    const hemi = new THREE.HemisphereLight('#C9E6FF', '#2E6A3A', 1.15);
+    this.scene.add(hemi);
+
+    // Subtle warm rim fill from east end so players pop crisply against the turf
+    const rim = new THREE.DirectionalLight('#FFE5B8', 0.55);
+    rim.position.set(48, 26, -32);
+    this.scene.add(rim);
+  }
+
+  _buildBall() {
+    const tex = createTelstarTexture();
+    const geo = new THREE.SphereGeometry(PITCH.ballRadius, 24, 18);
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.42,
+      metalness: 0.04,
+    });
+    this.ballMesh = new THREE.Mesh(geo, mat);
+    this.ballMesh.castShadow = true;
+    this.scene.add(this.ballMesh);
+
+    // Crisp dark turf ground shadow projected directly beneath ball (shows 3D altitude clearly!)
+    this.ballShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(PITCH.ballRadius * 1.18, 20),
+      new THREE.MeshBasicMaterial({
+        color: '#0A160D',
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      }),
+    );
+    this.ballShadow.rotation.x = -Math.PI / 2;
+    this.ballShadow.position.y = 0.032;
+    this.scene.add(this.ballShadow);
+
+    // Altitude shadow halo ring on the turf when ball is airborne
+    this.ballAltitudeRing = new THREE.Mesh(
+      new THREE.RingGeometry(PITCH.ballRadius * 1.15, PITCH.ballRadius * 1.45, 20),
+      new THREE.MeshBasicMaterial({
+        color: '#FCFBF5',
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    this.ballAltitudeRing.rotation.x = -Math.PI / 2;
+    this.ballAltitudeRing.position.y = 0.036;
+    this.ballAltitudeRing.visible = false;
+    this.scene.add(this.ballAltitudeRing);
+
+    // Vertical dotted chalk drop-line from airborne ball to its ground shadow
+    const dropGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 1, 0),
+    ]);
+    const dropMat = new THREE.LineDashedMaterial({
+      color: '#FCFBF5',
+      dashSize: 0.38,
+      gapSize: 0.28,
+      transparent: true,
+      opacity: 0.9,
+    });
+    this.altitudeDropLine = new THREE.Line(dropGeo, dropMat);
+    this.altitudeDropLine.visible = false;
+    this.scene.add(this.altitudeDropLine);
+  }
+
+  _buildTacticalOverlays() {
+    // 1. 3D curved chalk trajectory ribbon for rising shots
+    this.shotRibbonGeo = new THREE.BufferGeometry();
+    this.shotRibbonMat = new THREE.MeshBasicMaterial({
+      color: '#FFFDF5',
+      transparent: true,
+      opacity: 0.82,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.shotRibbonMesh = new THREE.Mesh(this.shotRibbonGeo, this.shotRibbonMat);
+    this.shotRibbonMesh.visible = false;
+    this.scene.add(this.shotRibbonMesh);
+
+    // Core bright ribbon centerline
+    this.shotCoreMat = new THREE.LineBasicMaterial({ color: '#F4C430', transparent: true, opacity: 0.95 });
+    this.shotCoreLine = new THREE.Line(new THREE.BufferGeometry(), this.shotCoreMat);
+    this.shotCoreLine.visible = false;
+    this.scene.add(this.shotCoreLine);
+
+    // 2. Dashed chalk pass-lane arrow (live preview to target receiver)
+    this.passLaneGroup = new THREE.Group();
+    this.passLaneGroup.position.y = 0.06;
+    this.passLaneGroup.visible = false;
+    this.scene.add(this.passLaneGroup);
+
+    // 3. Pass-chain chalk buildup web (up to 5 recent passes)
+    this.chainGroup = new THREE.Group();
+    this.chainGroup.position.y = 0.055;
+    this.scene.add(this.chainGroup);
+
+    // 4. Subtle turf-dust puffs under sprinting boots
+    const dustCount = 48;
+    const dustGeo = new THREE.SphereGeometry(0.18, 6, 5);
+    const dustMat = new THREE.MeshBasicMaterial({
+      color: '#E7DEC8',
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    });
+    this.dustInst = new THREE.InstancedMesh(dustGeo, dustMat, dustCount);
+    this.dustItems = Array.from({ length: dustCount }, () => ({
+      x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, life: 0,
+    }));
+    this.dustCursor = 0;
+    this.dustDummy = new THREE.Object3D();
+    this.scene.add(this.dustInst);
+  }
+
+  rebuildPlayerRigs() {
+    for (const rig of this.playerRigs) {
+      this.scene.remove(rig.root);
+    }
+    this.playerRigs = this.world.players.map((p, idx) => {
+      const club = p.team === 0 ? this.world.homeClub : this.world.awayClub;
+      const rig = new PlayerRig3D(p, club, idx);
+      this.scene.add(rig.root);
+      return rig;
+    });
+    this.stadium.recolorFans(this.world.homeClub, this.world.awayClub);
+  }
+
+  resize(width, height) {
+    const w = Math.max(1, width);
+    const h = Math.max(1, height);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  _updateShotRibbon(trail) {
+    if (!trail || trail.length < 2) {
+      this.shotRibbonMesh.visible = false;
+      this.shotCoreLine.visible = false;
+      return;
+    }
+
+    const n = trail.length;
+    const positions = new Float32Array(n * 2 * 3);
+    const indices = [];
+    const corePts = [];
+
+    for (let i = 0; i < n; i++) {
+      const pt = trail[i];
+      const t = i / (n - 1);
+      const halfW = 0.08 + t * 0.34;
+      // Ribbon vertical/tilted spread so it reads boldly from broadcast camera
+      positions[i * 6 + 0] = pt.x;
+      positions[i * 6 + 1] = pt.y + halfW * 0.65;
+      positions[i * 6 + 2] = pt.z - halfW * 0.45;
+
+      positions[i * 6 + 3] = pt.x;
+      positions[i * 6 + 4] = Math.max(0.06, pt.y - halfW * 0.65);
+      positions[i * 6 + 5] = pt.z + halfW * 0.45;
+
+      corePts.push(new THREE.Vector3(pt.x, pt.y, pt.z));
+
+      if (i < n - 1) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+
+    this.shotRibbonGeo.dispose();
+    this.shotRibbonGeo = new THREE.BufferGeometry();
+    this.shotRibbonGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.shotRibbonGeo.setIndex(indices);
+    this.shotRibbonMesh.geometry = this.shotRibbonGeo;
+    this.shotRibbonMesh.visible = true;
+
+    this.shotCoreLine.geometry.dispose();
+    this.shotCoreLine.geometry = new THREE.BufferGeometry().setFromPoints(corePts);
+    this.shotCoreLine.visible = true;
+  }
+
+  _rebuildDashedChalkArrow(group, fromX, fromZ, toX, toZ, color = '#FCFBF5', width = 0.24) {
+    while (group.children.length > 0) {
+      const child = group.children.pop();
+      child.geometry?.dispose();
+    }
+    const dx = toX - fromX;
+    const dz = toZ - fromZ;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 2.0) return;
+
+    const nx = dx / dist;
+    const nz = dz / dist;
+    const angle = Math.atan2(dx, dz);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    const dashLen = 1.25;
+    const gapLen = 0.85;
+    for (let d = 1.6; d < dist - 2.1; d += dashLen + gapLen) {
+      const segLen = Math.min(dashLen, dist - 2.1 - d);
+      if (segLen <= 0.2) break;
+      const seg = new THREE.Mesh(new THREE.PlaneGeometry(width, segLen), mat);
+      seg.rotation.x = -Math.PI / 2;
+      seg.rotation.z = angle;
+      seg.position.set(fromX + nx * (d + segLen / 2), 0, fromZ + nz * (d + segLen / 2));
+      group.add(seg);
+    }
+
+    // Chalk arrowhead near target
+    const headShape = new THREE.Shape();
+    headShape.moveTo(0, 0.85);
+    headShape.lineTo(-0.58, -0.45);
+    headShape.lineTo(0.58, -0.45);
+    headShape.closePath();
+    const head = new THREE.Mesh(new THREE.ShapeGeometry(headShape), mat);
+    head.rotation.x = -Math.PI / 2;
+    head.rotation.z = angle;
+    head.position.set(toX - nx * 1.55, 0.005, toZ - nz * 1.55);
+    group.add(head);
+  }
+
+  _updateChainWeb(segments) {
+    while (this.chainGroup.children.length > 0) {
+      const child = this.chainGroup.children.pop();
+      child.geometry?.dispose();
+    }
+    if (!segments || segments.length === 0) return;
+
+    const lineMat = new THREE.MeshBasicMaterial({
+      color: '#FFFDF5',
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const nodeMat = new THREE.MeshBasicMaterial({
+      color: '#F4C430',
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    for (const seg of segments) {
+      const dx = seg.x2 - seg.x1;
+      const dz = seg.z2 - seg.z1;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 1.2) continue;
+      const nx = dx / dist;
+      const nz = dz / dist;
+      const angle = Math.atan2(dx, dz);
+
+      const dashLen = 1.45;
+      const gapLen = 0.7;
+      for (let d = 0.6; d < dist - 0.6; d += dashLen + gapLen) {
+        const len = Math.min(dashLen, dist - 0.6 - d);
+        const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.36, len), lineMat);
+        strip.rotation.x = -Math.PI / 2;
+        strip.rotation.z = angle;
+        strip.position.set(seg.x1 + nx * (d + len / 2), 0, seg.z1 + nz * (d + len / 2));
+        this.chainGroup.add(strip);
+      }
+
+      // Chalk node circle at pass origin
+      const node = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.78, 18), nodeMat);
+      node.rotation.x = -Math.PI / 2;
+      node.position.set(seg.x1, 0.006, seg.z1);
+      this.chainGroup.add(node);
+    }
+  }
+
+  _updateDust(dt) {
+    // Emit subtle turf dust behind sprinting players
+    for (const p of this.world.players) {
+      const spd = Math.hypot(p.vx, p.vz);
+      if (spd > 8.6 && Math.random() < 0.22) {
+        const item = this.dustItems[this.dustCursor];
+        this.dustCursor = (this.dustCursor + 1) % this.dustItems.length;
+        item.x = p.x - (p.vx / spd) * 0.5 + (Math.random() - 0.5) * 0.3;
+        item.y = 0.16;
+        item.z = p.z - (p.vz / spd) * 0.5 + (Math.random() - 0.5) * 0.3;
+        item.vx = -p.vx * 0.12;
+        item.vy = 0.9 + Math.random() * 0.6;
+        item.vz = -p.vz * 0.12;
+        item.life = 0.45;
+      }
+    }
+
+    for (let i = 0; i < this.dustItems.length; i++) {
+      const d = this.dustItems[i];
+      if (d.life > 0) {
+        d.life -= dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.z += d.vz * dt;
+        const s = Math.max(0.01, d.life * 2.1);
+        this.dustDummy.position.set(d.x, d.y, d.z);
+        this.dustDummy.scale.set(s, s * 0.7, s);
+      } else {
+        this.dustDummy.position.set(0, -10, 0);
+        this.dustDummy.scale.set(0.001, 0.001, 0.001);
+      }
+      this.dustDummy.updateMatrix();
+      this.dustInst.setMatrixAt(i, this.dustDummy.matrix);
+    }
+    this.dustInst.instanceMatrix.needsUpdate = true;
+  }
+
+  render(dt) {
+    // Process world visual events
+    while (this.world.events.length > 0) {
+      const ev = this.world.events.shift();
+      if (ev.type === 'clubsChanged') {
+        this.rebuildPlayerRigs();
+      } else if (ev.type === 'goalNetBulge') {
+        this.stadium.triggerGoalNetBulge(ev.side, ev.impactY, ev.impactZ, 1.25);
+      } else if (ev.type === 'celebration') {
+        this.stadium.triggerCelebration(1.0, ev.side);
+      }
+    }
+
+    // Update stadium animations (flags, net bulge, leaping crowd, confetti)
+    this.stadium.update(dt, this.world.timeSec);
+
+    // Update 14 articulated 3D players
+    for (let i = 0; i < this.world.players.length; i++) {
+      const p = this.world.players[i];
+      const rig = this.playerRigs[i];
+      if (rig) {
+        rig.update(p, this.world.phase === 'play' && p.id === this.world.controlledPlayerId, this.world.timeSec);
+      }
+    }
+
+    // Update Telstar ball + altitude ground shadow + vertical dotted drop-line
+    const b = this.world.ball;
+    this.ballMesh.position.set(b.x, b.y, b.z);
+    this.ballMesh.rotation.set(b.rotX, 0, b.rotZ);
+
+    const altitude = Math.max(0, b.y - PITCH.ballRadius);
+    this.ballShadow.position.set(b.x, 0.032, b.z);
+    const shadowScale = Math.max(0.55, 1.0 - altitude * 0.065);
+    this.ballShadow.scale.set(shadowScale, shadowScale, 1);
+    this.ballShadow.material.opacity = Math.max(0.28, 0.58 - altitude * 0.045);
+
+    if (altitude > 0.35) {
+      this.ballAltitudeRing.visible = true;
+      this.ballAltitudeRing.position.set(b.x, 0.038, b.z);
+      this.altitudeDropLine.visible = true;
+      const posAttr = this.altitudeDropLine.geometry.attributes.position;
+      posAttr.setXYZ(0, b.x, 0.05, b.z);
+      posAttr.setXYZ(1, b.x, b.y - PITCH.ballRadius * 0.8, b.z);
+      posAttr.needsUpdate = true;
+      this.altitudeDropLine.computeLineDistances();
+    } else {
+      this.ballAltitudeRing.visible = false;
+      this.altitudeDropLine.visible = false;
+    }
+
+    // Update 3D curved chalk shot ribbon
+    this._updateShotRibbon(b.trail);
+
+    // Update chalk pass-lane arrow preview
+    if (this.world.passLanePreview) {
+      const pl = this.world.passLanePreview;
+      this.passLaneGroup.visible = true;
+      this._rebuildDashedChalkArrow(this.passLaneGroup, pl.fromX, pl.fromZ, pl.toX, pl.toZ, '#FFFDF5', 0.36);
+    } else {
+      this.passLaneGroup.visible = false;
+    }
+
+    // Update chalk pass-chain buildup web
+    this._updateChainWeb(this.world.passChain.segments);
+
+    // Update turf dust
+    this._updateDust(dt);
+
+    // Broadcast camera: wide view framing BOTH goals & terraces edge-to-edge, subtle follow during play
+    if (this.cameraOverride) {
+      this.camera.position.copy(this.cameraOverride.pos);
+      this.camera.lookAt(this.cameraOverride.target);
+    } else {
+      const followX = Math.max(-5.5, Math.min(5.5, b.x * 0.16));
+      const followZ = Math.max(-2.5, Math.min(2.5, b.z * 0.1));
+      const desiredPos = new THREE.Vector3(followX, 35.2, 76.5 + followZ * 0.4);
+      const desiredTarget = new THREE.Vector3(followX * 0.55, 0.3, -5.8 + followZ * 0.45);
+      this.camPos.lerp(desiredPos, Math.min(1, dt * 3.5));
+      this.camTarget.lerp(desiredTarget, Math.min(1, dt * 4.0));
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camTarget);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}

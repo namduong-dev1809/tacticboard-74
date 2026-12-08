@@ -1,0 +1,756 @@
+// 3D 1974 sunlit broadcast stadium: pitch, 4-sided terraces, canopy, towers, ad-boards, waving flags,
+// two 3D goals with vertex-deformable diamond-mesh nets, 2,600+ animated InstancedMesh fans, and 450 3D confetti quads.
+import * as THREE from '../vendor/three.module.min.js';
+import { AD_BOARDS, PALETTE, PITCH, createRng } from './config.js';
+import {
+  createAdBoardTexture,
+  createConcreteTexture,
+  createNetTexture,
+  createPitchTexture,
+} from './textures.js';
+
+export class Stadium3D {
+  constructor(scene, homeClub, awayClub) {
+    this.scene = scene;
+    this.root = new THREE.Group();
+    this.scene.add(this.root);
+
+    this.flags = [];
+    this.nets = {};
+    this.fans = null;
+    this.confetti = null;
+    this.celebrationWave = 0;
+    this.confettiActive = 0;
+
+    this._buildSkyDome();
+    this._buildPitchAndApron();
+    this._buildAdBoards();
+    this._buildGoals();
+    this._buildCornerFlags();
+    this._buildTerracesAndCanopy();
+    this._buildPylonTowers();
+    this._buildSpectators(homeClub, awayClub);
+    this._buildConfetti(homeClub, awayClub);
+  }
+
+  _buildSkyDome() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0.0, PALETTE.skyTop);
+    g.addColorStop(0.45, PALETTE.skyMid);
+    g.addColorStop(0.72, '#D7E7F2');
+    g.addColorStop(0.84, PALETTE.skyHorizon);
+    g.addColorStop(1.0, '#D9CBB0');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 512);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const skyGeo = new THREE.SphereGeometry(260, 28, 16);
+    const skyMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false });
+    const sky = new THREE.Mesh(skyGeo, skyMat);
+    this.root.add(sky);
+  }
+
+  _buildPitchAndApron() {
+    // Outer stadium floor slab (warm sunlit 1974 concrete concourse)
+    const baseGeo = new THREE.PlaneGeometry(175, 130);
+    const baseMat = new THREE.MeshStandardMaterial({ color: '#B5AEA0', roughness: 0.94, metalness: 0.0 });
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.rotation.x = -Math.PI / 2;
+    base.position.y = -0.04;
+    base.receiveShadow = true;
+    this.root.add(base);
+
+    // Warm 1974 terracotta perimeter track framing the grass apron
+    const trackMat = new THREE.MeshStandardMaterial({ color: '#9C5D43', roughness: 0.92 });
+    const trackSlab = new THREE.Mesh(new THREE.PlaneGeometry(82, 55.5), trackMat);
+    trackSlab.rotation.x = -Math.PI / 2;
+    trackSlab.position.y = -0.015;
+    trackSlab.receiveShadow = true;
+    this.root.add(trackSlab);
+
+    // Textured pitch (margin matches textures.js: 96px on 2048 => ~68 / (1856/2048) = 75.04, 64px on 1024 => 44 / (896/1024) = 50.28)
+    const pitchW = PITCH.length * (2048 / (2048 - 192));
+    const pitchD = PITCH.width * (1024 / (1024 - 128));
+    const pitchTex = createPitchTexture();
+    const pitchGeo = new THREE.PlaneGeometry(pitchW, pitchD);
+    const pitchMat = new THREE.MeshStandardMaterial({
+      map: pitchTex,
+      roughness: 0.9,
+      metalness: 0.02,
+    });
+    const pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
+    pitchMesh.rotation.x = -Math.PI / 2;
+    pitchMesh.position.y = 0;
+    pitchMesh.receiveShadow = true;
+    this.root.add(pitchMesh);
+  }
+
+  _buildAdBoards() {
+    const boardTextures = AD_BOARDS.map((b) => createAdBoardTexture(b.text, b.bg, b.fg, b.accent));
+    const backMat = new THREE.MeshStandardMaterial({ color: '#2B332C', roughness: 0.85 });
+
+    // North touchline ad-boards (facing south toward camera)
+    const northCount = 12;
+    const boardW = 6.2;
+    const boardH = 1.35;
+    const startX = -((northCount - 1) * boardW) / 2;
+    for (let i = 0; i < northCount; i++) {
+      const tex = boardTextures[i % boardTextures.length];
+      const frontMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65 });
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(boardW - 0.12, boardH, 0.24),
+        [backMat, backMat, backMat, backMat, frontMat, backMat],
+      );
+      mesh.position.set(startX + i * boardW, boardH / 2, -24.8);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.root.add(mesh);
+    }
+
+    // West & East behind-goal ad-boards
+    const sideCount = 7;
+    const sideW = 6.2;
+    const sideStartZ = -((sideCount - 1) * sideW) / 2;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < sideCount; i++) {
+        const tex = boardTextures[(i + (side === 1 ? 2 : 0)) % boardTextures.length];
+        const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65 });
+        const mats = side === -1
+          ? [faceMat, backMat, backMat, backMat, backMat, backMat]
+          : [backMat, faceMat, backMat, backMat, backMat, backMat];
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, boardH, sideW - 0.12), mats);
+        mesh.position.set(side * 37.8, boardH / 2, sideStartZ + i * sideW);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.root.add(mesh);
+      }
+    }
+  }
+
+  _buildGoals() {
+    const postMat = new THREE.MeshStandardMaterial({ color: '#FAF8F2', roughness: 0.35, metalness: 0.15 });
+    const stanchionMat = new THREE.MeshStandardMaterial({ color: '#C6CCC8', roughness: 0.5, metalness: 0.4 });
+    const netTex = createNetTexture();
+    const netMat = new THREE.MeshStandardMaterial({
+      map: netTex,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+      roughness: 0.75,
+      alphaTest: 0.12,
+    });
+
+    const gW = PITCH.goalWidth;
+    const gH = PITCH.goalHeight;
+    const gD = PITCH.goalDepth;
+    const postR = 0.14;
+
+    for (const side of [-1, 1]) {
+      const group = new THREE.Group();
+      const goalX = side * PITCH.halfL;
+      const backX = goalX + side * gD;
+
+      // Two upright posts
+      for (const zSign of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(postR, postR, gH, 14), postMat);
+        post.position.set(goalX, gH / 2, zSign * (gW / 2));
+        post.castShadow = true;
+        group.add(post);
+
+        // Angled back stanchion
+        const stGeo = new THREE.CylinderGeometry(0.075, 0.075, Math.hypot(gD, gH), 10);
+        const st = new THREE.Mesh(stGeo, stanchionMat);
+        st.position.set((goalX + backX) / 2, gH / 2, zSign * (gW / 2));
+        st.rotation.z = side * Math.atan2(gD, gH);
+        st.castShadow = true;
+        group.add(st);
+
+        // Ground back bar
+        const groundBar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, gD, 8), stanchionMat);
+        groundBar.rotation.z = Math.PI / 2;
+        groundBar.position.set((goalX + backX) / 2, 0.08, zSign * (gW / 2));
+        group.add(groundBar);
+      }
+
+      // Crossbar
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(postR, postR, gW + postR * 2, 14), postMat);
+      crossbar.rotation.x = Math.PI / 2;
+      crossbar.position.set(goalX, gH, 0);
+      crossbar.castShadow = true;
+      group.add(crossbar);
+
+      // Top back support bar
+      const backTop = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, gW, 10), stanchionMat);
+      backTop.rotation.x = Math.PI / 2;
+      backTop.position.set(backX - side * 0.35, gH - 0.15, 0);
+      group.add(backTop);
+
+      // Vertex-deformable back net mesh
+      const backNetGeo = new THREE.PlaneGeometry(gW, gH, 16, 8);
+      const basePos = new Float32Array(backNetGeo.attributes.position.array);
+      const backNet = new THREE.Mesh(backNetGeo, netMat);
+      backNet.position.set(backX, gH / 2, 0);
+      backNet.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
+      group.add(backNet);
+
+      // Side nets & roof net
+      for (const zSign of [-1, 1]) {
+        const sideNet = new THREE.Mesh(new THREE.PlaneGeometry(gD, gH, 4, 4), netMat);
+        sideNet.position.set((goalX + backX) / 2, gH / 2, zSign * (gW / 2));
+        group.add(sideNet);
+      }
+      const roofNet = new THREE.Mesh(new THREE.PlaneGeometry(gD, gW, 4, 8), netMat);
+      roofNet.rotation.x = Math.PI / 2;
+      roofNet.position.set((goalX + backX) / 2, gH - 0.05, 0);
+      group.add(roofNet);
+
+      this.nets[side] = {
+        mesh: backNet,
+        geo: backNetGeo,
+        basePos,
+        bulge: 0,
+        impactY: gH * 0.55,
+        impactZ: 0,
+        phase: 0,
+      };
+
+      this.root.add(group);
+    }
+  }
+
+  triggerGoalNetBulge(side, impactY = 1.6, impactZ = 0, strength = 1.15) {
+    const net = this.nets[side];
+    if (!net) return;
+    net.bulge = Math.max(net.bulge, strength);
+    net.impactY = Math.max(0.4, Math.min(PITCH.goalHeight - 0.2, impactY));
+    net.impactZ = Math.max(-PITCH.goalHalfW + 0.4, Math.min(PITCH.goalHalfW - 0.4, impactZ));
+    net.phase = 0;
+  }
+
+  _buildCornerFlags() {
+    const poleMat = new THREE.MeshStandardMaterial({ color: '#FAF8F2', roughness: 0.4 });
+    const flagMat = new THREE.MeshStandardMaterial({
+      color: '#E04A2B',
+      roughness: 0.7,
+      side: THREE.DoubleSide,
+    });
+    const corners = [
+      [-PITCH.halfL, -PITCH.halfW],
+      [PITCH.halfL, -PITCH.halfW],
+      [PITCH.halfL, PITCH.halfW],
+      [-PITCH.halfL, PITCH.halfW],
+    ];
+    for (const [cx, cz] of corners) {
+      const g = new THREE.Group();
+      g.position.set(cx, 0, cz);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.9, 8), poleMat);
+      pole.position.y = 0.95;
+      pole.castShadow = true;
+      g.add(pole);
+
+      const pennant = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.48, 4, 1), flagMat);
+      pennant.position.set(0.43, 1.66, 0);
+      g.add(pennant);
+      this.flags.push(pennant);
+      this.root.add(g);
+    }
+  }
+
+  _buildTerracesAndCanopy() {
+    const concreteTex = createConcreteTexture();
+    const concreteMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.9 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#DDD6C6', roughness: 0.85 });
+    const railMat = new THREE.MeshStandardMaterial({ color: '#27352B', roughness: 0.6, metalness: 0.3 });
+
+    // North main grandstand (12 stepped concrete rows)
+    const northRows = 12;
+    const northWidth = 86;
+    for (let r = 0; r < northRows; r++) {
+      const stepH = 1.05;
+      const stepD = 1.45;
+      const y = 0.7 + r * stepH;
+      const z = -26.8 - r * stepD;
+      const step = new THREE.Mesh(new THREE.BoxGeometry(northWidth, stepH + 0.5, stepD + 0.1), concreteMat);
+      step.position.set(0, y / 2, z);
+      step.receiveShadow = true;
+      step.castShadow = true;
+      this.root.add(step);
+    }
+    // North back wall
+    const northWall = new THREE.Mesh(new THREE.BoxGeometry(northWidth, 16, 1.4), wallMat);
+    northWall.position.set(0, 8, -26.8 - northRows * 1.45 - 0.5);
+    northWall.receiveShadow = true;
+    this.root.add(northWall);
+
+    // Iconic 1974 cantilevered stadium roof canopy over North grandstand
+    const canopyMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.canopy,
+      roughness: 0.55,
+      metalness: 0.08,
+      side: THREE.DoubleSide,
+    });
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(northWidth + 4, 0.45, 19.5), canopyMat);
+    canopy.position.set(0, 17.8, -34.2);
+    canopy.rotation.x = 0.12;
+    canopy.castShadow = true;
+    canopy.receiveShadow = true;
+    this.root.add(canopy);
+
+    // Canopy front fascia trim stripe & architectural top roof ribs
+    const fascia = new THREE.Mesh(
+      new THREE.BoxGeometry(northWidth + 4.2, 0.85, 0.45),
+      new THREE.MeshStandardMaterial({ color: '#2B6E41', roughness: 0.6 }),
+    );
+    fascia.position.set(0, 16.65, -24.5);
+    this.root.add(fascia);
+
+    const roofSeamMat = new THREE.MeshStandardMaterial({ color: '#B7B0A0', roughness: 0.7 });
+    for (let x = -40; x <= 40; x += 8) {
+      const topRib = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.25, 19.3), roofSeamMat);
+      topRib.position.set(x, 18.08, -34.2);
+      topRib.rotation.x = 0.12;
+      this.root.add(topRib);
+    }
+
+    // Steel canopy support ribs
+    for (let x = -38; x <= 38; x += 12.6) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 19.2), railMat);
+      rib.position.set(x, 17.4, -34.2);
+      rib.rotation.x = 0.12;
+      this.root.add(rib);
+
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 17.5, 10), railMat);
+      pillar.position.set(x, 8.75, -43.2);
+      this.root.add(pillar);
+    }
+
+    // Corner low terrace walls + vintage 1974 forest-green corner banner boards closing the stadium corners
+    const cornerBoardTexL = createAdBoardTexture("MUNICH '74", '#1E4D2F', '#F6F1E7', '#F0B429');
+    const cornerBoardTexR = createAdBoardTexture("CUP FINAL '74", '#1E4D2F', '#F6F1E7', '#E04A2B');
+    for (const side of [-1, 1]) {
+      const lowWall = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 11), wallMat);
+      lowWall.position.set(side * 45.5, 2.1, -33.5);
+      lowWall.rotation.y = side * Math.PI * 0.25;
+      lowWall.receiveShadow = true;
+      this.root.add(lowWall);
+
+      const boardMat = new THREE.MeshStandardMaterial({
+        map: side === -1 ? cornerBoardTexL : cornerBoardTexR,
+        roughness: 0.65,
+      });
+      const cornerSign = new THREE.Mesh(
+        new THREE.BoxGeometry(10.8, 2.4, 0.45),
+        [railMat, railMat, railMat, railMat, boardMat, railMat],
+      );
+      cornerSign.position.set(side * 42.8, 5.5, -30.5);
+      cornerSign.rotation.y = -side * Math.PI * 0.22;
+      cornerSign.castShadow = true;
+      this.root.add(cornerSign);
+    }
+
+    // West & East behind-goal terraced stands (8 rows each)
+    const endRows = 8;
+    const endSpan = 56;
+    for (const side of [-1, 1]) {
+      for (let r = 0; r < endRows; r++) {
+        const stepH = 1.0;
+        const stepD = 1.45;
+        const y = 0.65 + r * stepH;
+        const x = side * (39.6 + r * stepD);
+        const step = new THREE.Mesh(new THREE.BoxGeometry(stepD + 0.1, stepH + 0.5, endSpan), concreteMat);
+        step.position.set(x, y / 2, -2);
+        step.receiveShadow = true;
+        step.castShadow = true;
+        this.root.add(step);
+      }
+      const endWall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 11, endSpan), wallMat);
+      endWall.position.set(side * (39.6 + endRows * 1.45 + 0.4), 5.5, -2);
+      this.root.add(endWall);
+    }
+
+    // South low touchline barrier & recessed behind-board team dugouts (zero ad-board overlap)
+    const southWall = new THREE.Mesh(new THREE.BoxGeometry(86, 1.05, 0.65), wallMat);
+    southWall.position.set(0, 0.52, 26.2);
+    this.root.add(southWall);
+
+    for (const side of [-1, 1]) {
+      const dugout = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.4, 1.6), canopyMat);
+      dugout.position.set(side * 12, 0.72, -26.0);
+      dugout.castShadow = true;
+      this.root.add(dugout);
+    }
+  }
+
+  _buildPylonTowers() {
+    const steelMat = new THREE.MeshStandardMaterial({ color: '#58625C', roughness: 0.55, metalness: 0.45 });
+    const headMat = new THREE.MeshStandardMaterial({ color: '#EDE9DF', roughness: 0.4, metalness: 0.2 });
+
+    // 4 tall steel-lattice stadium towers at the four stadium corners
+    const positions = [
+      [-46, -34],
+      [46, -34],
+      [-48, 22],
+      [48, 22],
+    ];
+    for (const [px, pz] of positions) {
+      const tower = new THREE.Group();
+      tower.position.set(px, 0, pz);
+
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.85, 31, 8), steelMat);
+      mast.position.y = 15.5;
+      tower.add(mast);
+
+      // Cross-brace rings
+      for (let h = 6; h <= 24; h += 6) {
+        const ring = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 1.6), steelMat);
+        ring.position.y = h;
+        tower.add(ring);
+      }
+
+      // 1974 rectangular stadium lamp bank frame
+      const bank = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.8, 0.6), headMat);
+      bank.position.y = 31.2;
+      bank.lookAt(0, 0, 0);
+      tower.add(bank);
+
+      this.root.add(tower);
+    }
+  }
+
+  _buildSpectators(homeClub, awayClub) {
+    const rng = createRng(197407);
+    const placements = [];
+
+    // North stand: 12 rows x ~115 fans = ~1,380 fans
+    for (let r = 0; r < 12; r++) {
+      const y = 1.05 + r * 1.05;
+      const z = -26.8 - r * 1.45;
+      for (let x = -41.5; x <= 41.5; x += 0.72) {
+        if (rng() < 0.08) continue;
+        placements.push({
+          x: x + (rng() - 0.5) * 0.28,
+          y,
+          z: z + (rng() - 0.5) * 0.24,
+          rotY: (rng() - 0.5) * 0.35,
+          phase: rng() * Math.PI * 2,
+          waveX: x,
+          teamBias: x < 0 ? 0.68 : 0.32,
+          hasScarf: rng() < 0.42,
+        });
+      }
+    }
+
+    // West & East stands: 8 rows x ~78 fans x 2 = ~1,248 fans (total ~2,628 spectators!)
+    for (const side of [-1, 1]) {
+      for (let r = 0; r < 8; r++) {
+        const y = 1.0 + r * 1.0;
+        const x = side * (39.6 + r * 1.45);
+        for (let z = -28.5; z <= 24.5; z += 0.68) {
+          if (rng() < 0.07) continue;
+          placements.push({
+            x: x + (rng() - 0.5) * 0.24,
+            y,
+            z: z + (rng() - 0.5) * 0.24,
+            rotY: side === -1 ? Math.PI / 2 : -Math.PI / 2,
+            phase: rng() * Math.PI * 2,
+            waveX: x,
+            teamBias: side === -1 ? 0.78 : 0.22,
+            hasScarf: rng() < 0.46,
+          });
+        }
+      }
+    }
+
+    const count = placements.length;
+    const bodyGeo = new THREE.BoxGeometry(0.46, 0.72, 0.32);
+    const headGeo = new THREE.SphereGeometry(0.18, 7, 6);
+    const scarfGeo = new THREE.BoxGeometry(0.76, 0.14, 0.12);
+
+    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0 });
+    const headMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0 });
+    const scarfMat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.0 });
+
+    const bodyInst = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
+    const headInst = new THREE.InstancedMesh(headGeo, headMat, count);
+    const scarfInst = new THREE.InstancedMesh(scarfGeo, scarfMat, count);
+
+    const neutralPalette = ['#F6F1E7', '#D9B675', '#4B5A50', '#C45A47', '#3B6E8C', '#7F6B53'];
+    const skinTones = ['#F1C6A3', '#E4B18C', '#D19972', '#B77D58', '#8D5B3E'];
+    const cHome = new THREE.Color(homeClub.primary);
+    const cAway = new THREE.Color(awayClub.primary);
+    const cGold = new THREE.Color('#F0B429');
+    const cCream = new THREE.Color('#F6F1E7');
+    const tmpColor = new THREE.Color();
+
+    for (let i = 0; i < count; i++) {
+      const p = placements[i];
+      const pick = rng();
+      if (pick < p.teamBias * 0.65) tmpColor.copy(cHome);
+      else if (pick < 0.76) tmpColor.copy(cAway);
+      else tmpColor.set(neutralPalette[Math.floor(rng() * neutralPalette.length)]);
+      bodyInst.setColorAt(i, tmpColor);
+
+      tmpColor.set(skinTones[Math.floor(rng() * skinTones.length)]);
+      headInst.setColorAt(i, tmpColor);
+
+      if (p.hasScarf) {
+        const sc = rng();
+        if (sc < 0.45) tmpColor.copy(cHome);
+        else if (sc < 0.78) tmpColor.copy(cAway);
+        else if (sc < 0.9) tmpColor.copy(cGold);
+        else tmpColor.copy(cCream);
+      } else {
+        tmpColor.copy(cCream);
+      }
+      scarfInst.setColorAt(i, tmpColor);
+    }
+
+    bodyInst.instanceColor.needsUpdate = true;
+    headInst.instanceColor.needsUpdate = true;
+    scarfInst.instanceColor.needsUpdate = true;
+
+    this.root.add(bodyInst);
+    this.root.add(headInst);
+    this.root.add(scarfInst);
+
+    this.fans = {
+      count,
+      placements,
+      bodyInst,
+      headInst,
+      scarfInst,
+      dummy: new THREE.Object3D(),
+      homeClub,
+      awayClub,
+    };
+
+    this._updateSpectators(0, 0);
+  }
+
+  recolorFans(homeClub, awayClub) {
+    if (!this.fans) return;
+    const rng = createRng(197407);
+    const { count, placements, bodyInst, scarfInst } = this.fans;
+    const neutralPalette = ['#F6F1E7', '#D9B675', '#4B5A50', '#C45A47', '#3B6E8C', '#7F6B53'];
+    const cHome = new THREE.Color(homeClub.primary);
+    const cAway = new THREE.Color(awayClub.primary);
+    const cGold = new THREE.Color('#F0B429');
+    const cCream = new THREE.Color('#F6F1E7');
+    const tmpColor = new THREE.Color();
+
+    for (let i = 0; i < count; i++) {
+      const p = placements[i];
+      const pick = rng();
+      if (pick < p.teamBias * 0.65) tmpColor.copy(cHome);
+      else if (pick < 0.76) tmpColor.copy(cAway);
+      else tmpColor.set(neutralPalette[Math.floor(rng() * neutralPalette.length)]);
+      bodyInst.setColorAt(i, tmpColor);
+
+      if (p.hasScarf) {
+        const sc = rng();
+        if (sc < 0.45) tmpColor.copy(cHome);
+        else if (sc < 0.78) tmpColor.copy(cAway);
+        else if (sc < 0.9) tmpColor.copy(cGold);
+        else tmpColor.copy(cCream);
+      } else {
+        tmpColor.copy(cCream);
+      }
+      scarfInst.setColorAt(i, tmpColor);
+    }
+    bodyInst.instanceColor.needsUpdate = true;
+    scarfInst.instanceColor.needsUpdate = true;
+  }
+
+  _buildConfetti(homeClub, awayClub) {
+    const count = 460;
+    const geo = new THREE.PlaneGeometry(0.65, 0.34);
+    const mat = new THREE.MeshStandardMaterial({
+      side: THREE.DoubleSide,
+      roughness: 0.5,
+      metalness: 0.05,
+    });
+    const inst = new THREE.InstancedMesh(geo, mat, count);
+    inst.frustumCulled = false;
+
+    const rng = createRng(7474);
+    const items = [];
+    const colors = [
+      new THREE.Color(homeClub.primary),
+      new THREE.Color('#F6F1E7'),
+      new THREE.Color('#F0B429'),
+      new THREE.Color(awayClub.primary),
+    ];
+
+    for (let i = 0; i < count; i++) {
+      inst.setColorAt(i, colors[i % colors.length]);
+      items.push({
+        x: (rng() - 0.5) * 82,
+        y: 2 + rng() * 19,
+        z: -28 + rng() * 50,
+        vx: (rng() - 0.5) * 4.5,
+        vy: -(1.8 + rng() * 2.8),
+        vz: (rng() - 0.5) * 3.5,
+        rx: rng() * Math.PI * 2,
+        ry: rng() * Math.PI * 2,
+        rz: rng() * Math.PI * 2,
+        vrx: (rng() - 0.5) * 7,
+        vry: (rng() - 0.5) * 7,
+      });
+    }
+    inst.instanceColor.needsUpdate = true;
+    inst.visible = false;
+    this.root.add(inst);
+
+    this.confetti = {
+      count,
+      inst,
+      items,
+      dummy: new THREE.Object3D(),
+    };
+  }
+
+  triggerCelebration(strength = 1.0, burstSide = 1) {
+    this.celebrationWave = Math.max(this.celebrationWave, strength);
+    this.confettiActive = Math.max(this.confettiActive, 3.6);
+    if (!this.confetti) return;
+    const rng = createRng(Math.floor(Math.abs(burstSide * 997 + performance.now()) % 100000) || 42);
+    for (const c of this.confetti.items) {
+      // Concentrate celebratory paper confetti over pitch & attacking end
+      c.x = burstSide * 10 + (rng() - 0.5) * 76;
+      c.y = 4 + rng() * 19;
+      c.z = -24 + rng() * 44;
+    }
+    this.confetti.inst.visible = true;
+  }
+
+  setDeterministicCelebration(timeSec, burstSide = 1) {
+    this.celebrationWave = 1.0;
+    this.confettiActive = 3.0;
+    if (!this.confetti) return;
+    const rng = createRng(197499);
+    const { items, inst, dummy } = this.confetti;
+    inst.visible = true;
+    for (let i = 0; i < items.length; i++) {
+      const c = items[i];
+      c.x = burstSide * 8 + (rng() - 0.5) * 74;
+      c.y = 2.5 + rng() * 16.5;
+      c.z = -25 + rng() * 45;
+      c.rx = rng() * Math.PI * 2 + timeSec * 2;
+      c.ry = rng() * Math.PI * 2 + timeSec * 3;
+      dummy.position.set(c.x, c.y, c.z);
+      dummy.rotation.set(c.rx, c.ry, c.rz);
+      dummy.scale.set(1.15, 1.15, 1.15);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    this._updateSpectators(timeSec, 1.0);
+  }
+
+  _updateSpectators(timeSec, energy) {
+    if (!this.fans) return;
+    const { count, placements, bodyInst, headInst, scarfInst, dummy } = this.fans;
+    for (let i = 0; i < count; i++) {
+      const p = placements[i];
+      const idleBob = Math.sin(timeSec * 2.4 + p.phase) * 0.04;
+      const waveJump = energy > 0.01
+        ? Math.abs(Math.sin(timeSec * 6.5 + p.waveX * 0.18 + p.phase * 0.5)) * 0.72 * energy
+        : 0;
+      const y = p.y + idleBob + waveJump;
+
+      dummy.position.set(p.x, y, p.z);
+      dummy.rotation.set(0, p.rotY, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      bodyInst.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(p.x, y + 0.52, p.z);
+      dummy.updateMatrix();
+      headInst.setMatrixAt(i, dummy.matrix);
+
+      if (p.hasScarf && (energy > 0.15 || (i % 7 === 0))) {
+        const scarfLift = energy > 0.15 ? 0.92 + waveJump * 0.35 : 0.78;
+        dummy.position.set(p.x, y + scarfLift, p.z);
+        dummy.rotation.set(0, p.rotY, Math.sin(timeSec * 8 + p.phase) * 0.25);
+        dummy.scale.set(1, 1, 1);
+      } else {
+        dummy.position.set(p.x, -50, p.z);
+        dummy.scale.set(0.001, 0.001, 0.001);
+      }
+      dummy.updateMatrix();
+      scarfInst.setMatrixAt(i, dummy.matrix);
+    }
+    bodyInst.instanceMatrix.needsUpdate = true;
+    headInst.instanceMatrix.needsUpdate = true;
+    scarfInst.instanceMatrix.needsUpdate = true;
+  }
+
+  update(dt, timeSec) {
+    // Waving corner flags
+    for (let i = 0; i < this.flags.length; i++) {
+      this.flags[i].rotation.y = Math.sin(timeSec * 4.5 + i * 1.4) * 0.32;
+    }
+
+    // Vertex-deformable goal net ripple & bulge
+    for (const side of [-1, 1]) {
+      const net = this.nets[side];
+      if (!net) continue;
+      if (net.bulge > 0.005) {
+        net.phase += dt * 11;
+        const pos = net.geo.attributes.position;
+        const base = net.basePos;
+        const damp = net.bulge;
+        for (let i = 0; i < pos.count; i++) {
+          const bx = base[i * 3];     // along goal width (Z)
+          const by = base[i * 3 + 1]; // along goal height (Y)
+          const worldZ = side === 1 ? bx : -bx;
+          const worldY = by + PITCH.goalHeight / 2;
+          const dist = Math.hypot(worldZ - net.impactZ, worldY - net.impactY);
+          const falloff = Math.exp(-dist * dist * 0.14);
+          // Pin outer edges to goal frame
+          const edgeZ = 1 - Math.pow(Math.abs(bx) / (PITCH.goalWidth / 2), 4);
+          const edgeY = 1 - Math.pow(Math.abs(by) / (PITCH.goalHeight / 2), 4);
+          const mask = Math.max(0, edgeZ * edgeY);
+          const ripple = 1 + Math.sin(net.phase - dist * 1.3) * 0.22;
+          const outBulge = -damp * 1.75 * falloff * mask * ripple;
+          pos.setZ(i, outBulge);
+        }
+        pos.needsUpdate = true;
+        net.geo.computeVertexNormals();
+        net.bulge = Math.max(0, net.bulge - dt * 0.42);
+      }
+    }
+
+    // Crowd wave & confetti update
+    if (this.celebrationWave > 0) {
+      this.celebrationWave = Math.max(0, this.celebrationWave - dt * 0.34);
+    }
+    this._updateSpectators(timeSec, this.celebrationWave);
+
+    if (this.confetti && this.confettiActive > 0) {
+      this.confettiActive = Math.max(0, this.confettiActive - dt);
+      const { items, inst, dummy } = this.confetti;
+      inst.visible = this.confettiActive > 0.01;
+      for (let i = 0; i < items.length; i++) {
+        const c = items[i];
+        c.x += (c.vx + Math.sin(timeSec * 3 + i) * 1.2) * dt;
+        c.y += c.vy * dt;
+        c.z += (c.vz + Math.cos(timeSec * 2.6 + i) * 1.0) * dt;
+        if (c.y < 0.2) c.y = 18.5;
+        c.rx += c.vrx * dt;
+        c.ry += c.vry * dt;
+        dummy.position.set(c.x, c.y, c.z);
+        dummy.rotation.set(c.rx, c.ry, c.rz);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
