@@ -34,6 +34,7 @@ export function stageShotScene(shotName, world, renderer) {
   renderer.rebuildPlayerRigs();
   world.pressModeIndex = 2; // HIGH PRESS
   world.formationIndex = 0; // 2-3-1 TOTAL PRESS
+  world.weatherIndex = 0; // GOLDEN SUN default for bright sunlit Cover, Goal & Full-Time
   world.showTacticsOverlay = false;
   world.timeSec = 12.4;
   world.ball.ownerId = null;
@@ -176,13 +177,14 @@ export function stageShotScene(shotName, world, renderer) {
     };
 
     world.phase = 'play';
+    world.weatherIndex = 2; // FLOODLIT NIGHT RAIN showcase on Shot 3!
     world.showTacticsOverlay = true;
     world.proLock.enabled = true;
     world.proLock.rating = 9.2;
     world.score = [1, 1];
     world.matchSeconds = 58 * 60 + 42;
     world.controlledPlayerId = 4; // #14 VAN HOUT
-    world.telemetry.setCommentary(58, 'CHAIN ×3! #14 VAN HOUT spots #7 REP wide on the right flank!');
+    world.telemetry.setCommentary(58, 'NIGHT RAIN · +12% WET SKIM! #14 VAN HOUT switches CHAIN ×3 to #7 REP!');
 
     placeTeam(world, 0, [
       { x: -31.0, z: 0.0, facing: Math.PI / 2, stamina: 0.97 },

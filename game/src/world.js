@@ -7,6 +7,7 @@ import { FORMATIONS, getChainBonus } from './tactics.js';
 import { MatchTelemetry } from './telemetry.js';
 import { CupTournament } from './tournament.js';
 import { ProLockController } from './prolock.js';
+import { WEATHER_PRESETS, getWeatherPreset } from './weather.js';
 
 export class MatchWorld {
   constructor(seed = 1, audio = null) {
@@ -20,6 +21,7 @@ export class MatchWorld {
     this.pressModeIndex = 1; // MID PRESS
     this.awayPressIndex = 1;
     this.formationIndex = 0; // 2-3-1 TOTAL PRESS
+    this.weatherIndex = 0; // 0: GOLDEN SUN, 1: FLOODLIT NIGHT, 2: NIGHT RAIN
     this.showTacticsOverlay = false;
     this.telemetry = new MatchTelemetry();
     this.proLock = new ProLockController();
@@ -77,6 +79,17 @@ export class MatchWorld {
 
   get formation() {
     return FORMATIONS[this.formationIndex % FORMATIONS.length];
+  }
+
+  get weather() {
+    return getWeatherPreset(this.weatherIndex);
+  }
+
+  cycleWeather() {
+    this.weatherIndex = (this.weatherIndex + 1) % WEATHER_PRESETS.length;
+    const min = Math.min(90, Math.floor(this.matchSeconds / 60));
+    this.telemetry.setCommentary(min, `WEATHER SHIFT: ${this.weather.label} (${this.weather.turfNote}).`);
+    return this.weather;
   }
 
   setFormation(index) {
@@ -256,7 +269,8 @@ export class MatchWorld {
     const dx = target.x + target.vx * 0.28 - passer.x;
     const dz = target.z + target.vz * 0.28 - passer.z;
     const dist = Math.hypot(dx, dz) || 1;
-    const speed = Math.min(31, Math.max(17, dist * 1.45 + 7));
+    const wetMult = this.weather ? this.weather.wetPassSpeedMult : 1.0;
+    const speed = Math.min(34, Math.max(17, dist * 1.45 + 7) * wetMult);
     const lift = dist > 18 ? 4.4 : 1.1;
 
     passer.facing = Math.atan2(dx, dz);

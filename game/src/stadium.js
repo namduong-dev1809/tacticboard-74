@@ -19,6 +19,10 @@ export class Stadium3D {
 
     this.flags = [];
     this.standFlags = [];
+    this.beamMats = [];
+    this.haloMats = [];
+    this.skyMesh = null;
+    this.pitchMat = null;
     this.nets = {};
     this.fans = null;
     this.confetti = null;
@@ -78,6 +82,7 @@ export class Stadium3D {
     const skyGeo = new THREE.SphereGeometry(260, 28, 16);
     const skyMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false });
     const sky = new THREE.Mesh(skyGeo, skyMat);
+    this.skyMesh = sky;
     this.root.add(sky);
   }
 
@@ -115,6 +120,7 @@ export class Stadium3D {
       metalness: 0.02,
       envMapIntensity: 0.78,
     });
+    this.pitchMat = pitchMat;
     const pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
     pitchMesh.rotation.x = -Math.PI / 2;
     pitchMesh.position.y = 0;
@@ -580,29 +586,27 @@ export class Stadium3D {
         }
       }
       // Warm golden-hour floodlight halo glow
-      const halo = new THREE.Mesh(
-        new THREE.CircleGeometry(3.8, 20),
-        new THREE.MeshBasicMaterial({
-          color: '#FFE6A3',
-          transparent: true,
-          opacity: 0.28,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
-      );
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: '#FFE6A3',
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      this.haloMats.push(haloMat);
+      const halo = new THREE.Mesh(new THREE.CircleGeometry(3.8, 20), haloMat);
       halo.position.set(0, 0, 0.42);
       bankGroup.add(halo);
       // Soft translucent golden-hour volumetric light beam angling toward pitch
-      const beam = new THREE.Mesh(
-        new THREE.ConeGeometry(8.5, 24, 14, 1, true),
-        new THREE.MeshBasicMaterial({
-          color: '#FFE59E',
-          transparent: true,
-          opacity: 0.048,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
-      );
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: '#FFE59E',
+        transparent: true,
+        opacity: 0.048,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      this.beamMats.push(beamMat);
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(8.5, 24, 14, 1, true), beamMat);
       beam.rotation.x = Math.PI / 2;
       beam.position.set(0, 0, 12.2);
       bankGroup.add(beam);
@@ -720,6 +724,17 @@ export class Stadium3D {
     };
 
     this._updateSpectators(0, 0);
+  }
+
+  applyWeather(preset) {
+    if (this.skyMesh) this.skyMesh.visible = preset.id === 'golden';
+    if (this.pitchMat) {
+      this.pitchMat.roughness = preset.pitchRoughness;
+      this.pitchMat.envMapIntensity = preset.pitchEnvIntensity;
+      this.pitchMat.needsUpdate = true;
+    }
+    for (const m of this.beamMats) m.opacity = preset.beamOpacity;
+    for (const m of this.haloMats) m.opacity = preset.haloOpacity;
   }
 
   recolorFans(homeClub, awayClub) {

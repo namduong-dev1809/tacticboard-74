@@ -124,6 +124,9 @@ export class EditorialHUD {
       tsProLockBtn: document.getElementById('ts-prolock-btn'),
       tsProLockLabel: document.getElementById('ts-prolock-label'),
       tsProLockBadge: document.getElementById('ts-prolock-badge'),
+      tsWeatherBtn: document.getElementById('ts-weather-btn'),
+      tsWeatherLabel: document.getElementById('ts-weather-label'),
+      tsWeatherBadge: document.getElementById('ts-weather-badge'),
       titleCard: document.getElementById('title-card'),
       clubGrid: document.getElementById('club-grid'),
       kickoffBtn: document.getElementById('kickoff-btn'),
@@ -154,6 +157,7 @@ export class EditorialHUD {
     this.el.playAgainBtn.addEventListener('click', () => this.callbacks.onNextCupOrRestart?.());
     this.el.press.addEventListener('click', () => this.callbacks.onCyclePress?.());
     this.el.tsProLockBtn?.addEventListener('click', () => this.callbacks.onToggleProLock?.());
+    this.el.tsWeatherBtn?.addEventListener('click', () => this.callbacks.onCycleWeather?.());
     this._lastStatus = '';
   }
 
@@ -249,6 +253,11 @@ export class EditorialHUD {
           ? `PRO LOCK #9 · RATING ${w.proLock.rating.toFixed(1)}`
           : 'TEAM 7v7 · SWITCH [Q]';
         this.el.tsProLockBadge.textContent = on ? 'ACTIVE' : 'PRO [L]';
+      }
+      if (this.el.tsWeatherBtn && w.weather) {
+        this.el.tsWeatherBtn.classList.toggle('active', w.weather.id !== 'golden');
+        this.el.tsWeatherLabel.textContent = `${w.weather.label} · ${w.weather.id === 'rain' ? '+12% SKIM' : w.weather.id === 'night' ? '+6% PACE' : 'DRY TURF'}`;
+        this.el.tsWeatherBadge.textContent = `${w.weather.short} [V]`;
       }
     }
 

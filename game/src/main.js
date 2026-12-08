@@ -43,16 +43,21 @@ const hud = new EditorialHUD(world, {
     world.toggleProLock();
     hud.update(input.shotCharge);
   },
+  onCycleWeather: () => {
+    world.cycleWeather();
+    hud.update(input.shotCharge);
+  },
 });
 
 const input = new InputController(canvas, {
   onInteract: () => audio.unlock(),
   onPassOrTackle: () => world.handleHumanPassOrTackle(input.getMoveVector()),
   onReleaseShot: (power) => world.handleHumanShot(power, input.getMoveVector()),
-  onCyclePress: () => world.cyclePressMode(),
-  onToggleTactics: () => world.toggleTacticsOverlay(),
-  onToggleProLock: () => world.toggleProLock(),
-  onToggleProCam: () => world.toggleProCamera(),
+  onCyclePress: () => { world.cyclePressMode(); hud.update(input.shotCharge); },
+  onToggleTactics: () => { world.toggleTacticsOverlay(); hud.update(input.shotCharge); },
+  onToggleProLock: () => { world.toggleProLock(); hud.update(input.shotCharge); },
+  onToggleProCam: () => { world.toggleProCamera(); hud.update(input.shotCharge); },
+  onCycleWeather: () => { world.cycleWeather(); hud.update(input.shotCharge); },
   onSwitchPlayer: () => world.switchToNearestPlayer(),
   onRestart: () => world.startMatch(),
   onToggleMute: () => audio.toggleMute(),
@@ -79,6 +84,7 @@ window.__game = {
       score: [...world.score],
       clock: world.formatClock(),
       press: world.pressMode.label,
+      weather: world.weather.label,
       chain: world.passChain.count,
       ball: { x: world.ball.x, y: world.ball.y, z: world.ball.z },
       homeClub: world.homeClub.name,

@@ -41,6 +41,8 @@ export class BroadcastRenderer3D {
     this.stadium = new Stadium3D(this.scene, world.homeClub, world.awayClub);
     this._buildBall();
     this._buildTacticalOverlays();
+    this._buildRain();
+    this._lastWeatherId = null;
 
     this.playerRigs = [];
     this.rebuildPlayerRigs();
@@ -97,16 +99,98 @@ export class BroadcastRenderer3D {
     sun.shadow.bias = -0.00045;
     sun.shadow.normalBias = 0.038;
     sun.shadow.radius = 2.6;
+    this.sunLight = sun;
     this.scene.add(sun);
 
     // Cool cerulean sky + deep emerald turf bounce hemisphere light
     const hemi = new THREE.HemisphereLight('#A8D5FF', '#285A34', 1.18);
+    this.hemiLight = hemi;
     this.scene.add(hemi);
 
     // Warm golden backlight rim from east end separating players & goal nets from the stands
     const rim = new THREE.DirectionalLight('#FFC675', 0.92);
     rim.position.set(50, 22, -30);
+    this.rimLight = rim;
     this.scene.add(rim);
+
+    // Focused overhead stadium floodlight pool for FLOODLIT NIGHT & NIGHT RAIN (keeps pitch glowing while stands fall into twilight)
+    const floodSpot = new THREE.SpotLight('#EBF4FF', 0, 125, Math.PI * 0.34, 0.72, 0.75);
+    floodSpot.position.set(0, 46, 8);
+    floodSpot.target.position.set(0, 0, 0);
+    this.floodSpot = floodSpot;
+    this.scene.add(floodSpot);
+    this.scene.add(floodSpot.target);
+  }
+
+  _buildRain() {
+    // 480 diagonal 3D rain streaks rendered via InstancedMesh for NIGHT RAIN atmosphere
+    const count = 480;
+    const geo = new THREE.CylinderGeometry(0.022, 0.022, 2.35, 4);
+    const mat = new THREE.MeshBasicMaterial({
+      color: '#D8EEFF',
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    this.rainInst = new THREE.InstancedMesh(geo, mat, count);
+    this.rainInst.visible = false;
+    this.rainDummy = new THREE.Object3D();
+    this.rainDrops = Array.from({ length: count }, (_, i) => ({
+      x: ((i * 73.13) % 86) - 43,
+      y: ((i * 19.37) % 26) + 1.5,
+      z: ((i * 41.79) % 58) - 29,
+      speed: 24 + (i % 7) * 2.2,
+    }));
+    this.scene.add(this.rainInst);
+  }
+
+  _applyWeatherIfChanged() {
+    const preset = this.world.weather;
+    if (!preset || preset.id === this._lastWeatherId) return;
+    this._lastWeatherId = preset.id;
+
+    this.scene.background.set(preset.skyColor);
+    this.scene.fog.color.set(preset.fogColor);
+    this.scene.fog.near = preset.fogNear;
+    this.scene.fog.far = preset.fogFar;
+    this.renderer.toneMappingExposure = preset.exposure;
+
+    this.sunLight.color.set(preset.sunColor);
+    this.sunLight.intensity = preset.sunIntensity;
+    this.sunLight.position.set(preset.sunPos[0], preset.sunPos[1], preset.sunPos[2]);
+
+    this.hemiLight.color.set(preset.hemiSky);
+    this.hemiLight.groundColor.set(preset.hemiGround);
+    this.hemiLight.intensity = preset.hemiIntensity;
+
+    this.rimLight.color.set(preset.rimColor);
+    this.rimLight.intensity = preset.rimIntensity;
+    if (this.floodSpot) {
+      this.floodSpot.intensity = preset.floodSpotIntensity ?? 0;
+    }
+
+    this.stadium.applyWeather(preset);
+    if (this.rainInst) this.rainInst.visible = preset.rainIntensity > 0;
+  }
+
+  _updateRain(dt) {
+    const preset = this.world.weather;
+    if (!this.rainInst || !preset || preset.rainIntensity <= 0) return;
+    for (let i = 0; i < this.rainDrops.length; i++) {
+      const d = this.rainDrops[i];
+      d.y -= d.speed * dt;
+      d.x += 4.2 * dt;
+      if (d.y < 0.5) {
+        d.y = 27.5;
+        d.x = ((i * 73.13 + this.world.timeSec * 11) % 86) - 43;
+      }
+      this.rainDummy.position.set(d.x, d.y, d.z);
+      this.rainDummy.rotation.set(0, 0, -0.18);
+      this.rainDummy.scale.set(1, 1, 1);
+      this.rainDummy.updateMatrix();
+      this.rainInst.setMatrixAt(i, this.rainDummy.matrix);
+    }
+    this.rainInst.instanceMatrix.needsUpdate = true;
   }
 
   _buildBall() {
@@ -522,8 +606,10 @@ export class BroadcastRenderer3D {
       }
     }
 
-    // Update stadium animations (flags, net bulge, leaping crowd, confetti)
+    // Apply dynamic weather & update stadium animations (flags, net bulge, leaping crowd, confetti)
+    this._applyWeatherIfChanged();
     this.stadium.update(dt, this.world.timeSec);
+    this._updateRain(dt);
 
     // Update 14 articulated 3D players
     for (let i = 0; i < this.world.players.length; i++) {
